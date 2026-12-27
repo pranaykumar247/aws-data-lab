@@ -9,7 +9,7 @@ def start_emulator():
     env = {**os.environ, "PYTHONUTF8": "1", "LAMBDA_EXECUTOR": "local",
            "AWS_ENDPOINT_URL": "http://localhost:4566",
            "AWS_DEFAULT_REGION": "us-east-1", "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"}
-    process = subprocess.Popen([sys.executable, "run_ministack.py"], env=env)
+    process = subprocess.Popen([sys.executable, "-m", "core.run_ministack"], env=env)
     for _ in range(30):
         try:
             urllib.request.urlopen("http://localhost:4566", timeout=2)
