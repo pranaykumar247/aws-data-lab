@@ -1,3 +1,4 @@
+import socket
 import sys
 
 def start():
@@ -14,6 +15,12 @@ def start():
         process.terminate()
 
 command = sys.argv[1] if len(sys.argv) > 1 else "help"
+if command in ("deploy", "send", "check"):
+    try:
+        socket.create_connection(("127.0.0.1", 4566), timeout=2).close()
+    except OSError:
+        sys.exit("The lab isn't running. Start it with: uv run lab.py start")
+
 if command == "start":
     start()
 elif command == "deploy":
