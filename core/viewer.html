@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS data lab</title>
+<style>
+  body { font: 16px/1.5 system-ui; max-width: 900px; margin: 32px auto; padding: 0 16px; color: #1c2430; }
+  button { font: inherit; padding: 8px 16px; margin-right: 8px; cursor: pointer; }
+  ol { list-style: none; padding: 0; }
+  li { border: 1px solid #cfd6df; border-left: 6px solid #cfd6df; border-radius: 6px; padding: 12px 16px; margin: 12px 0; }
+  li.running { border-left-color: #b7791f; }
+  li.done { border-left-color: #1a7f37; }
+  li.failed { border-left-color: #b42318; }
+  .state { float: right; font-weight: 600; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: #f4f6f8; padding: 8px; }
+</style>
+<h1>Watch one file travel through AWS</h1>
+<button data-kind="good">Send a good file</button>
+<button data-kind="bad">Send a bad file</button>
+<p id="run" aria-live="polite">No file sent yet.</p>
+<ol id="steps"></ol>
+<script>
+const STEPS = [
+  ["Upload", "S3", "A new file lands in the raw/ folder. S3 notifies a Lambda, which starts the pipeline."],
+  ["Validate", "Lambda", "A small function checks that the file has every column we need."],
+  ["IsValid", "Step Functions", "The pipeline chooses a path: clean the file, or reject it."],
+  ["Clean", "Glue", "A Python job removes duplicates and writes the result to curated/."],
+  ["TellTeamItWorked", "SNS", "The team hears that new data is ready to query in Athena."],
+  ["TellTeamItFailed", "SNS", "The team hears that the file was rejected."],
+];
+const list = document.getElementById("steps");
+STEPS.forEach(([name, service, text]) => {
+  const li = document.createElement("li");
+  li.id = name;
+  li.innerHTML = `<span class="state">waiting</span><strong>${service}: ${name}</strong><div>${text}</div>
+    <details><summary>See the data</summary><pre></pre></details>`;
+  list.append(li);
+});
+function paint(name, state, data) {
+  const li = document.getElementById(name);
+  li.className = state;
+  li.querySelector(".state").textContent = state || "waiting";
+  li.querySelector("pre").textContent = data || "Nothing yet";
+}
+async function refresh() {
+  const r = await (await fetch("/run")).json();
+  if (!r.run) return;
+  document.getElementById("run").textContent = `File ${r.run}: ${r.status}`;
+  STEPS.forEach(([name]) => {
+    if (name === "Upload") return paint(name, "done", r.steps.Validate && r.steps.Validate.input);
+    const s = r.steps[name];
+    const failed = name === "TellTeamItFailed" && s;
+    paint(name, s ? (failed ? "failed" : s.state) : "", s && (failed ? s.input : s.output || s.input));
+  });
+}
+document.querySelectorAll("button").forEach(b =>
+  b.addEventListener("click", () => fetch(`/send/${b.dataset.kind}`, { method: "POST" })));
+setInterval(refresh, 1000);
+refresh();
+</script>
+</html>

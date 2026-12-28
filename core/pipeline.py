@@ -14,10 +14,10 @@ def definition(validate_arn):
                       "Parameters": {"JobName": "clean-orders", "Arguments": {
                           "--bucket.$": "$.bucket", "--key.$": "$.key"}},
                       "ResultPath": "$.job", "Next": "TellTeamItWorked",
-                      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error",
+                      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.problems",
                                  "Next": "TellTeamItFailed"}]},
             "TellTeamItWorked": notify("States.Format('Loaded {}', $.key)", {"End": True}),
-            "TellTeamItFailed": notify("States.Format('Rejected {}', $.key)", {"Next": "Rejected"}),
+            "TellTeamItFailed": notify("States.Format('Rejected {}', $.key, States.JsonToString($.problems))", {"Next": "Rejected"}),
             "Rejected": {"Type": "Fail", "Error": "BadFile"},
         },
     }
