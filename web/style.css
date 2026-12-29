@@ -22,7 +22,7 @@ header > p { max-width: 64ch; margin-top: 8px; color: var(--quiet); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 16px; }
 button { font: inherit; cursor: pointer; }
 .actions button { min-height: 44px; padding: 8px 20px; border: 2px solid var(--action); border-radius: 6px; background: var(--action); color: var(--on-action); font-weight: 600; }
-.actions button[data-kind="bad"] { background: transparent; color: var(--action); }
+.actions button.second { background: transparent; color: var(--action); }
 .actions button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 
@@ -60,6 +60,19 @@ th, td { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: le
 th { position: sticky; top: 0; background: var(--card); }
 tr.repeated td { background: var(--mark); }
 
+.sql { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--line); }
+.sql > p { max-width: 80ch; margin-bottom: 24px; color: var(--quiet); }
+.sql-parts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; align-items: start; }
+label { display: block; font-weight: 600; }
+textarea { display: block; width: 100%; margin-top: 8px; padding: 12px; border: 1px solid var(--quiet); border-radius: 6px; background: var(--card); color: var(--text); font: 16px/1.5 ui-monospace, Consolas, monospace; resize: vertical; }
+code { font: .92em ui-monospace, Consolas, monospace; }
+.sql .actions { margin: 16px 0; }
+#sql-status { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+#sql-status.passed { color: var(--done); }
+#sql-status.problem { color: var(--failed); }
+.sql details { margin-top: 8px; }
+#result { margin-top: 24px; }
+
 footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--quiet); font-size: 14px; }
 footer p + p { margin-top: 8px; }
 a { color: var(--action); }
@@ -67,5 +80,5 @@ a { color: var(--action); }
 @media (max-width: 800px) {
   body { padding: 24px 16px; }
   h1 { font-size: 28px; }
-  main { grid-template-columns: minmax(0, 1fr); }
+  main, .sql-parts { grid-template-columns: minmax(0, 1fr); }
 }

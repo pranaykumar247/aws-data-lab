@@ -1,9 +1,12 @@
 const PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/";     // Python that runs in the browser
-const LAB_FILES = ["core/config.py", "core/data.py", "lambdas/validate.py", "glue/clean_orders.py"];
+const LAB_FILES = ["core/config.py", "core/data.py", "core/pipeline.py",
+  "lambdas/start_pipeline.py", "lambdas/validate.py", "glue/clean_orders.py"];
 const STEP_TIME = 900;                                                // slow enough to follow
 
 const STEPS = [
-  ["Upload", "S3", "A new file lands in the raw/ folder. That starts the pipeline."],
+  ["Upload", "S3", "A new file lands in the raw/ folder. S3 tells EventBridge about it."],
+  ["Rule", "EventBridge", "A rule watches for new files in raw/. When one matches, it calls a Lambda."],
+  ["StartPipeline", "Lambda", "A small function starts the pipeline and passes on the file's name."],
   ["Validate", "Lambda", "A small function checks that the file has every column we need."],
   ["IsValid", "Step Functions", "The pipeline chooses a path: clean the file, or reject it."],
   ["Clean", "Glue", "A Python job removes duplicates and writes a new file to curated/."],
@@ -12,6 +15,7 @@ const STEPS = [
 ];
 
 const $ = id => document.getElementById(id);
+const say = text => { $("status").textContent = text; };
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const buttons = document.querySelectorAll("button[data-kind]");
 let lab;                                                              // the Python side, once loaded
@@ -42,7 +46,7 @@ async function step(name, work, endState = "done") {
   return result;
 }
 
-// ---------- the pipeline: the same path as core/pipeline.py ----------
+// ---------- the trigger, then the same path as core/pipeline.py ----------
 
 const python = (name, input) => JSON.parse(lab.get(name)(typeof input === "string" ? input : JSON.stringify(input)));
 
@@ -56,7 +60,10 @@ async function run(kind) {
   STEPS.forEach(([name]) => paint(name, ""));
   say("Your file is moving through the pipeline.");
   let event = await step("Upload", () => python("upload", kind));
-  showFiles(event.key);
+  showFiles(event.detail.object.key);
+  const { matched } = await step("Rule", () => python("rule", event));
+  if (!matched) return say("No rule matched this file, so nothing started.");
+  event = await step("StartPipeline", () => python("trigger", event));
   event = await step("Validate", () => python("check", event));
   await step("IsValid", () => event.valid ? "valid is true, so the next step is Clean" : "valid is false, so the file is rejected");
   if (!event.valid) return reject(event, event.problems);
@@ -69,7 +76,7 @@ async function run(kind) {
   showFiles(event.cleaned);
   await step("TellTeamItWorked", () => `Loaded ${event.key}`);
   paint("TellTeamItFailed", "skipped");
-  say("Done. Compare the raw file with the curated file.");
+  say("Done. Compare the raw file with the curated file, then ask a question with SQL below.");
 }
 
 // ---------- the files ----------
@@ -91,19 +98,20 @@ function showFiles(open) {
   showTable(open);
 }
 
+function line(cells, tag) {
+  const tr = document.createElement("tr");
+  cells.forEach(text => {
+    const cell = document.createElement(tag);
+    cell.textContent = text;
+    tr.append(cell);
+  });
+  return tr;
+}
+
 function showTable(name) {
   const [header, ...rows] = JSON.parse(lab.get("read_table")(name));
   const seen = new Set();
   let repeated = 0;
-  const line = (cells, tag) => {
-    const tr = document.createElement("tr");
-    cells.forEach(text => {
-      const cell = document.createElement(tag);
-      cell.textContent = text;
-      tr.append(cell);
-    });
-    return tr;
-  };
   $("table-head").replaceChildren(line(header, "th"));
   $("table-body").replaceChildren(...rows.map(row => {
     const tr = line(row, "td");
@@ -121,8 +129,6 @@ function showTable(name) {
 
 // ---------- start ----------
 
-const say = text => { $("status").textContent = text; };
-
 async function start() {
   const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
   const pyodide = await loadPyodide({ indexURL: PYODIDE });
@@ -137,6 +143,7 @@ async function start() {
   lab = pyodide.runPython("import browser_lab; vars(browser_lab)");
   say("Ready. Send a good file first.");
   buttons.forEach(b => { b.disabled = false; });
+  startSql(lab);
 }
 
 buttons.forEach(b => b.addEventListener("click", async () => {

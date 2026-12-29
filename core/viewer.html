@@ -21,7 +21,9 @@
 <ol id="steps"></ol>
 <script>
 const STEPS = [
-  ["Upload", "S3", "A new file lands in the raw/ folder. S3 notifies a Lambda, which starts the pipeline."],
+  ["Upload", "S3", "A new file lands in the raw/ folder. S3 tells EventBridge about it."],
+  ["Rule", "EventBridge", "A rule watches for new files in raw/. When one matches, it calls a Lambda."],
+  ["StartPipeline", "Lambda", "A small function starts the pipeline and passes on the file's name."],
   ["Validate", "Lambda", "A small function checks that the file has every column we need."],
   ["IsValid", "Step Functions", "The pipeline chooses a path: clean the file, or reject it."],
   ["Clean", "Glue", "A Python job removes duplicates and writes the result to curated/."],
@@ -47,7 +49,9 @@ async function refresh() {
   if (!r.run) return;
   document.getElementById("run").textContent = `File ${r.run}: ${r.status}`;
   STEPS.forEach(([name]) => {
-    if (name === "Upload") return paint(name, "done", r.steps.Validate && r.steps.Validate.input);
+    if (name === "Rule") return paint(name, "done", JSON.stringify(r.rule, null, 2));
+    if (name === "Upload" || name === "StartPipeline")
+      return paint(name, "done", r.steps.Validate && r.steps.Validate.input);
     const s = r.steps[name];
     const failed = name === "TellTeamItFailed" && s;
     paint(name, s ? (failed ? "failed" : s.state) : "", s && (failed ? s.input : s.output || s.input));

@@ -4,6 +4,8 @@ A small AWS data pipeline that runs completely on your laptop, for students who 
 
 ![A good file and then a bad file moving through the pipeline](docs/pipeline.gif)
 
+**[Try it in your browser](https://pranaykumar247.github.io/aws-data-lab/web/)**, or run the full lab on your laptop with the steps below.
+
 ## Start the lab
 
 You need [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/), which installs Python and everything else for you.
@@ -52,7 +54,8 @@ In each mission you change one real part of the pipeline, and the lab checks you
 ```mermaid
 flowchart LR
     A[Orders file] --> B[S3 raw/]
-    B --> C[Lambda: start pipeline]
+    B --> R[EventBridge rule]
+    R --> C[Lambda: start pipeline]
     C --> D[Lambda: validate]
     D --> E{Valid?}
     E -- yes --> F[Glue: clean]

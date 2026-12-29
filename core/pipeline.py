@@ -1,4 +1,11 @@
-from core.config import TOPIC
+from core.config import BUCKET, TOPIC
+
+# The EventBridge rule: react only when a new file lands in raw/
+TRIGGER = {
+    "source": ["aws.s3"],
+    "detail-type": ["Object Created"],
+    "detail": {"bucket": {"name": [BUCKET]}, "object": {"key": [{"prefix": "raw/"}]}},
+}
 
 def definition(validate_arn):
     def notify(message, then):

@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from core.config import client, PIPELINE
 from core.data import send
+from core.pipeline import TRIGGER
 
 def latest_run():
     sfn = client("stepfunctions")
@@ -19,7 +20,7 @@ def latest_run():
         if "stateExitedEventDetails" in e:
             d = e["stateExitedEventDetails"]
             steps[d["name"]].update(state="done", output=d.get("output"))
-    return {"run": run["name"], "status": run["status"], "steps": steps}
+    return {"run": run["name"], "status": run["status"], "steps": steps, "rule": TRIGGER}
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, body, kind="application/json"):

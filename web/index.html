@@ -6,6 +6,7 @@
 <title>Data Pipeline Lab</title>
 <meta name="description" content="Send a file and watch how AWS services check, clean and deliver it. Runs in your browser.">
 <link rel="stylesheet" href="style.css">
+<script src="sql.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -14,7 +15,7 @@
   <p>Send a file of college shop orders and watch how AWS services check it, clean it and tell the team. Everything runs in your browser, so there is nothing to install and no account to create.</p>
   <div class="actions">
     <button data-kind="good" disabled>Send a good file</button>
-    <button data-kind="bad" disabled>Send a bad file</button>
+    <button data-kind="bad" class="second" disabled>Send a bad file</button>
   </div>
   <p id="status" role="status">Loading Python into your browser. The first time can take a little while.</p>
 </header>
@@ -48,8 +49,34 @@
     </div>
   </section>
 </main>
+<section class="sql" aria-labelledby="sql-title">
+  <h2 id="sql-title">Ask a question with SQL</h2>
+  <p>Athena runs SQL directly on the files in <code>curated/</code>. The table is called <code>orders</code>, and its columns are order_id, order_date, city, item and amount.</p>
+  <div class="sql-parts">
+    <div>
+      <label for="query">Your query</label>
+      <textarea id="query" rows="6" spellcheck="false" autocapitalize="off">SELECT city, COUNT(*) AS orders
+FROM orders
+GROUP BY city</textarea>
+      <div class="actions">
+        <button id="run-sql" disabled>Run the query</button>
+        <button id="check-sql" class="second" disabled>Check mission 4</button>
+      </div>
+      <p id="sql-status" role="status">Send a good file first, so there is something to query.</p>
+    </div>
+    <div>
+      <h3>Mission 4: which city sells the most?</h3>
+      <p>Change the query so it returns each city and its total amount, highest first.</p>
+      <details><summary>Hint 1</summary><p>You need one row per city, so keep <code>GROUP BY</code>. Which function adds up a column?</p></details>
+      <details><summary>Hint 2</summary><p><code>ORDER BY</code> sorts from lowest to highest unless you tell it otherwise.</p></details>
+    </div>
+  </div>
+  <div id="result" class="scroll" tabindex="0" role="region" aria-label="Query result" hidden>
+    <table><thead id="result-head"></thead><tbody id="result-body"></tbody></table>
+  </div>
+</section>
 <footer>
-  <p>This page is a simulation. The Validate and Clean steps run the lab's real Python code, but no AWS service is involved. Not affiliated with or endorsed by Amazon Web Services.</p>
+  <p>This page is a simulation. The two Lambdas and the Glue step run the lab's real Python code, and DuckDB runs the SQL. No AWS service is involved. Not affiliated with or endorsed by Amazon Web Services.</p>
   <p><a href="https://github.com/pranaykumar247/aws-data-lab">Run the full lab on your laptop</a></p>
 </footer>
 </body>

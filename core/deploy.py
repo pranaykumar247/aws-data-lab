@@ -3,7 +3,7 @@ import json
 import zipfile
 from pathlib import Path
 from core.config import client, BUCKET, PIPELINE, REGION, ROLE
-from core.pipeline import definition
+from core.pipeline import definition, TRIGGER
 
 def deploy_lambda(name):
     lam = client("lambda")
@@ -40,11 +40,13 @@ def deploy():
         sfn.create_state_machine(name="orders-pipeline", definition=steps, roleArn=ROLE)
 
     trigger = deploy_lambda("start_pipeline")
-    client("lambda").add_permission(FunctionName="start_pipeline", StatementId="s3",
-        Action="lambda:InvokeFunction", Principal="s3.amazonaws.com", SourceArn=f"arn:aws:s3:::{BUCKET}")
+    events = client("events")
+    rule = events.put_rule(Name="new-raw-file", EventPattern=json.dumps(TRIGGER))["RuleArn"]
+    events.put_targets(Rule="new-raw-file", Targets=[{"Id": "start-pipeline", "Arn": trigger}])
+    client("lambda").add_permission(FunctionName="start_pipeline", StatementId="eventbridge",
+        Action="lambda:InvokeFunction", Principal="events.amazonaws.com", SourceArn=rule)
     s3.put_bucket_notification_configuration(Bucket=BUCKET, NotificationConfiguration={
-        "LambdaFunctionConfigurations": [{"LambdaFunctionArn": trigger, "Events": ["s3:ObjectCreated:*"],
-            "Filter": {"Key": {"FilterRules": [{"Name": "prefix", "Value": "raw/"}]}}}]})
+        "EventBridgeConfiguration": {}})                   # S3 now tells EventBridge about every file
 
     if "campus" not in [d["Name"] for d in glue.get_databases()["DatabaseList"]]:
         glue.create_database(DatabaseInput={"Name": "campus"})
