@@ -133,7 +133,7 @@ async function start() {
   const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
   const pyodide = await loadPyodide({ indexURL: PYODIDE });
   const load = async (from, to) => {
-    const answer = await fetch(from);
+    const answer = await fetch(from, { cache: "no-cache" });       // always ask for the newest file
     if (!answer.ok) throw new Error(`${from} was not found`);
     pyodide.FS.mkdirTree("/lab/" + to.split("/").slice(0, -1).join("/"));
     pyodide.FS.writeFile("/lab/" + to, await answer.text());
