@@ -1,0 +1,156 @@
+const PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/";     // Python that runs in the browser
+const LAB_FILES = ["core/config.py", "core/data.py", "lambdas/validate.py", "glue/clean_orders.py"];
+const STEP_TIME = 900;                                                // slow enough to follow
+
+const STEPS = [
+  ["Upload", "S3", "A new file lands in the raw/ folder. That starts the pipeline."],
+  ["Validate", "Lambda", "A small function checks that the file has every column we need."],
+  ["IsValid", "Step Functions", "The pipeline chooses a path: clean the file, or reject it."],
+  ["Clean", "Glue", "A Python job removes duplicates and writes a new file to curated/."],
+  ["TellTeamItWorked", "SNS", "The team hears that new data is ready to use."],
+  ["TellTeamItFailed", "SNS", "The team hears that the file was rejected, and why."],
+];
+
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(done => setTimeout(done, ms));
+const buttons = document.querySelectorAll("button[data-kind]");
+let lab;                                                              // the Python side, once loaded
+
+// ---------- the steps ----------
+
+STEPS.forEach(([name, service, text]) => {
+  const li = document.createElement("li");
+  li.id = name;
+  li.innerHTML = `<div class="step-head"><strong>${service}</strong><span class="name">${name}</span><span class="state">waiting</span></div>
+    <p>${text}</p><details hidden><summary>See the data</summary><pre></pre></details>`;
+  $("steps").append(li);
+});
+
+function paint(name, state, data) {
+  const li = $(name);
+  li.className = state;
+  li.querySelector(".state").textContent = state || "waiting";
+  li.querySelector("details").hidden = !data;
+  if (data) li.querySelector("pre").textContent = data;
+}
+
+async function step(name, work, endState = "done") {
+  paint(name, "running");
+  await wait(STEP_TIME);
+  const result = await work();
+  paint(name, endState, typeof result === "string" ? result : JSON.stringify(result, null, 2));
+  return result;
+}
+
+// ---------- the pipeline: the same path as core/pipeline.py ----------
+
+const python = (name, input) => JSON.parse(lab.get(name)(typeof input === "string" ? input : JSON.stringify(input)));
+
+async function reject(event, reason) {
+  await step("TellTeamItFailed", () => `Rejected ${event.key}: ${JSON.stringify(reason)}`, "failed");
+  for (const [name] of STEPS) if (!$(name).className) paint(name, "skipped");
+  say(`${event.key} was rejected. Open the red step to see why.`);
+}
+
+async function run(kind) {
+  STEPS.forEach(([name]) => paint(name, ""));
+  say("Your file is moving through the pipeline.");
+  let event = await step("Upload", () => python("upload", kind));
+  showFiles(event.key);
+  event = await step("Validate", () => python("check", event));
+  await step("IsValid", () => event.valid ? "valid is true, so the next step is Clean" : "valid is false, so the file is rejected");
+  if (!event.valid) return reject(event, event.problems);
+  try {
+    event = await step("Clean", () => python("clean", event));
+  } catch (error) {
+    paint("Clean", "failed", String(error));
+    return reject(event, "the cleaning job crashed");
+  }
+  showFiles(event.cleaned);
+  await step("TellTeamItWorked", () => `Loaded ${event.key}`);
+  paint("TellTeamItFailed", "skipped");
+  say("Done. Compare the raw file with the curated file.");
+}
+
+// ---------- the files ----------
+
+function showFiles(open) {
+  const names = JSON.parse(lab.get("list_files")());
+  for (const folder of ["raw", "curated"]) {
+    $(folder).replaceChildren(...names.filter(n => n.startsWith(folder + "/")).map(name => {
+      const button = document.createElement("button");
+      button.textContent = name.split("/")[1];
+      button.setAttribute("aria-pressed", name === open);
+      button.addEventListener("click", () => showFiles(name));
+      const li = document.createElement("li");
+      li.append(button);
+      return li;
+    }));
+    $(folder + "-empty").hidden = $(folder).children.length > 0;
+  }
+  showTable(open);
+}
+
+function showTable(name) {
+  const [header, ...rows] = JSON.parse(lab.get("read_table")(name));
+  const seen = new Set();
+  let repeated = 0;
+  const line = (cells, tag) => {
+    const tr = document.createElement("tr");
+    cells.forEach(text => {
+      const cell = document.createElement(tag);
+      cell.textContent = text;
+      tr.append(cell);
+    });
+    return tr;
+  };
+  $("table-head").replaceChildren(line(header, "th"));
+  $("table-body").replaceChildren(...rows.map(row => {
+    const tr = line(row, "td");
+    if (seen.has(row[0])) { tr.className = "repeated"; repeated++; }
+    seen.add(row[0]);
+    return tr;
+  }));
+  const notes = [`${rows.length} orders`];
+  if (repeated) notes.push(`${repeated} repeated order, highlighted in the last row`);
+  if (!header.includes("amount")) notes.push("the amount column is missing");
+  $("table-name").textContent = name;
+  $("table-note").textContent = notes.join(", ");
+  $("table").hidden = false;
+}
+
+// ---------- start ----------
+
+const say = text => { $("status").textContent = text; };
+
+async function start() {
+  const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
+  const pyodide = await loadPyodide({ indexURL: PYODIDE });
+  const load = async (from, to) => {
+    const answer = await fetch(from);
+    if (!answer.ok) throw new Error(`${from} was not found`);
+    pyodide.FS.mkdirTree("/lab/" + to.split("/").slice(0, -1).join("/"));
+    pyodide.FS.writeFile("/lab/" + to, await answer.text());
+  };
+  await Promise.all([load("browser_lab.py", "browser_lab.py"), ...LAB_FILES.map(f => load("../" + f, f))]);
+  pyodide.runPython("import os, sys; os.chdir('/lab'); sys.path.insert(0, '/lab')");
+  lab = pyodide.runPython("import browser_lab; vars(browser_lab)");
+  say("Ready. Send a good file first.");
+  buttons.forEach(b => { b.disabled = false; });
+}
+
+buttons.forEach(b => b.addEventListener("click", async () => {
+  buttons.forEach(other => { other.disabled = true; });
+  try {
+    await run(b.dataset.kind);
+  } catch (error) {
+    console.error(error);
+    say("Something went wrong. Reload the page and try again.");
+  }
+  buttons.forEach(other => { other.disabled = false; });
+}));
+
+start().catch(error => {
+  console.error(error);
+  say("The lab could not load. Check your internet connection and reload the page.");
+});

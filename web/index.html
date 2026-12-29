@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Pipeline Lab</title>
+<meta name="description" content="Send a file and watch how AWS services check, clean and deliver it. Runs in your browser.">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Data Pipeline Lab</h1>
+  <p>Send a file of college shop orders and watch how AWS services check it, clean it and tell the team. Everything runs in your browser, so there is nothing to install and no account to create.</p>
+  <div class="actions">
+    <button data-kind="good" disabled>Send a good file</button>
+    <button data-kind="bad" disabled>Send a bad file</button>
+  </div>
+  <p id="status" role="status">Loading Python into your browser. The first time can take a little while.</p>
+</header>
+<main>
+  <section aria-labelledby="pipeline-title">
+    <h2 id="pipeline-title">The pipeline</h2>
+    <ol id="steps"></ol>
+  </section>
+  <section aria-labelledby="files-title">
+    <h2 id="files-title">Files in S3</h2>
+    <div class="folders">
+      <div>
+        <h3>raw/</h3>
+        <p class="hint">Original files, never changed</p>
+        <ul id="raw"></ul>
+        <p id="raw-empty" class="empty">No files yet</p>
+      </div>
+      <div>
+        <h3>curated/</h3>
+        <p class="hint">Clean files, ready to use</p>
+        <ul id="curated"></ul>
+        <p id="curated-empty" class="empty">No files yet</p>
+      </div>
+    </div>
+    <div id="table" hidden>
+      <h3 id="table-name"></h3>
+      <p id="table-note"></p>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="table-name">
+        <table><thead id="table-head"></thead><tbody id="table-body"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>This page is a simulation. The Validate and Clean steps run the lab's real Python code, but no AWS service is involved. Not affiliated with or endorsed by Amazon Web Services.</p>
+  <p><a href="https://github.com/pranaykumar247/aws-data-lab">Run the full lab on your laptop</a></p>
+</footer>
+</body>
+</html>
