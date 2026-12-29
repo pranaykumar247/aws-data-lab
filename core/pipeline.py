@@ -17,7 +17,7 @@ def definition(validate_arn):
                       "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.problems",
                                  "Next": "TellTeamItFailed"}]},
             "TellTeamItWorked": notify("States.Format('Loaded {}', $.key)", {"End": True}),
-            "TellTeamItFailed": notify("States.Format('Rejected {}', $.key, States.JsonToString($.problems))", {"Next": "Rejected"}),
+            "TellTeamItFailed": notify("States.Format('Rejected {}: {}', $.key, States.JsonToString($.problems))", {"Next": "Rejected"}),
             "Rejected": {"Type": "Fail", "Error": "BadFile"},
         },
     }

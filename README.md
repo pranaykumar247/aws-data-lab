@@ -27,7 +27,7 @@ Close the terminal and open a new one.
 **2. Get the lab and start it.**
 
 ```
-git clone https://github.com/YOUR-USERNAME/aws-data-lab.git
+git clone https://github.com/pranaykumar247/aws-data-lab.git
 cd aws-data-lab
 uv run lab.py start
 ```
