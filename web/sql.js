@@ -5,7 +5,7 @@ const ANSWER = "SELECT city, SUM(amount) FROM orders GROUP BY city";
 let database;                                                         // loaded only when someone runs a query
 
 async function loadDatabase() {
-  await loadScript("vendor/duckdb.js");
+  await loadScript(HOME + "vendor/duckdb.js");
   const code = new Blob([`importScripts("${DUCKDB}duckdb-browser-eh.worker.js")`], { type: "text/javascript" });
   const worker = new Worker(URL.createObjectURL(code));
   const failed = new Promise((_, fail) => {

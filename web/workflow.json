@@ -1,0 +1,65 @@
+{
+ "StartAt": "Validate",
+ "States": {
+  "Validate": {
+   "Type": "Task",
+   "Resource": "arn:aws:lambda:us-east-1:000000000000:function:validate",
+   "Next": "IsValid"
+  },
+  "IsValid": {
+   "Type": "Choice",
+   "Default": "TellTeamItFailed",
+   "Choices": [
+    {
+     "Variable": "$.valid",
+     "BooleanEquals": true,
+     "Next": "Clean"
+    }
+   ]
+  },
+  "Clean": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::glue:startJobRun.sync",
+   "Parameters": {
+    "JobName": "clean-orders",
+    "Arguments": {
+     "--bucket.$": "$.bucket",
+     "--key.$": "$.key"
+    }
+   },
+   "ResultPath": "$.job",
+   "Next": "TellTeamItWorked",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.problems",
+     "Next": "TellTeamItFailed"
+    }
+   ]
+  },
+  "TellTeamItWorked": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::sns:publish",
+   "Parameters": {
+    "TopicArn": "arn:aws:sns:us-east-1:000000000000:orders-news",
+    "Message.$": "States.Format('Loaded {}', $.key)"
+   },
+   "End": true
+  },
+  "TellTeamItFailed": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::sns:publish",
+   "Parameters": {
+    "TopicArn": "arn:aws:sns:us-east-1:000000000000:orders-news",
+    "Message.$": "States.Format('Rejected {}: {}', $.key, States.JsonToString($.problems))"
+   },
+   "Next": "Rejected"
+  },
+  "Rejected": {
+   "Type": "Fail",
+   "Error": "BadFile"
+  }
+ }
+}

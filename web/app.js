@@ -1,6 +1,7 @@
 const PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/";     // Python that runs in the browser
 const LAB_FILES = ["core/config.py", "core/data.py", "core/pipeline.py",
   "lambdas/start_pipeline.py", "lambdas/validate.py", "glue/clean_orders.py"];
+const NOT_LOADED = "The lab could not load. Check your internet connection and reload the page.";
 const SHOWN = 200;                                                    // rows of a file to show on the page
 
 const buttons = document.querySelectorAll("button[data-kind], #upload");
@@ -122,35 +123,45 @@ function showTable(side, name) {
 
 // ---------- start ----------
 
-async function start() {
-  const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
-  const pyodide = await loadPyodide({ indexURL: PYODIDE });
-  const load = async (from, to) => {
-    const answer = await fetch(from, { cache: "no-cache" });       // always ask for the newest file
+async function readLab() {                                            // the lab's own Python files, always the newest
+  const names = ["browser_lab.py", "missions.py", "broken.py", ...Object.values(BROKEN).map(({ path }) => path)];
+  const files = [...names.map(name => [name, name]), ...LAB_FILES.map(name => ["../" + name, name])];
+  return Promise.all(files.map(async ([from, to]) => {
+    const answer = await fetch(HOME + from, { cache: "no-cache" });
     if (!answer.ok) throw new Error(`${from} was not found`);
-    pyodide.FS.mkdirTree("/lab/" + to.split("/").slice(0, -1).join("/"));
-    pyodide.FS.writeFile("/lab/" + to, await answer.text());
-  };
-  await Promise.all([load("browser_lab.py", "browser_lab.py"), load("missions.py", "missions.py"), load("broken.py", "broken.py"),
-    ...Object.values(BROKEN).map(({ path }) => load(path, path)), ...LAB_FILES.map(f => load("../" + f, f))]);
+    return [to, await answer.text()];
+  }));
+}
+
+async function start() {
+  const reading = readLab();                                          // at the same time as Python
+  const drawing = fetch(HOME + "workflow.json").then(answer => answer.json()).then(drawMap)
+    .catch(error => console.error(error));                            // a copy of the workflow, so the map doesn't wait for Python
+  await drawing;
+  await new Promise(done => { requestAnimationFrame(() => setTimeout(done)); setTimeout(done, 1000); });     // show the page before Python keeps the browser busy
+  const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
+  const [pyodide, files] = await Promise.all([loadPyodide({ indexURL: PYODIDE }), reading]);
+  for (const [name, text] of files) {
+    pyodide.FS.mkdirTree("/lab/" + name.split("/").slice(0, -1).join("/"));
+    pyodide.FS.writeFile("/lab/" + name, text);
+  }
   pyodide.runPython("import os, sys; sys.dont_write_bytecode = True; os.chdir('/lab'); sys.path.insert(0, '/lab')");
   lab = pyodide.runPython("import browser_lab, broken, missions; {**vars(browser_lab), 'solve': missions.solve, 'sample': missions.sample, 'fix': broken.fix}");
-  drawMap(JSON.parse(lab.get("workflow")()));
-  say("Ready. Send a good file first.");
-  buttons.forEach(b => { b.disabled = false; });
-  startSql(lab);
-  await startMissions(pyodide);
-  startBroken(pyodide);
+  const real = JSON.parse(lab.get("workflow")());                     // the real definition, in case the copy is old
+  if (JSON.stringify(real) !== JSON.stringify(workflow)) drawMap(real);
+  return pyodide;
 }
 
 async function send(upload) {
   const busy = [...buttons, $("solve"), $("watch")].filter(button => !button.disabled);
   busy.forEach(button => { button.disabled = true; });
   try {
+    if (!lab) say("Python is still loading. Your file starts by itself in a moment.");
+    await ready;
     await run(upload);
   } catch (error) {
     console.error(error);
-    say("Something went wrong. Reload the page and try again.");
+    say(lab ? "Something went wrong. Reload the page and try again." : NOT_LOADED);
   }
   busy.forEach(button => { button.disabled = false; });
 }
@@ -160,7 +171,12 @@ document.querySelectorAll("button[data-kind]").forEach(b =>
   b.addEventListener("click", () => send(() => python("upload", b.dataset.kind))));
 allowUpload((name, text) => send(() => python("upload_own", name, text)));
 
-start().catch(error => {
+const ready = start();
+ready.then(async pyodide => {
+  startSql(lab);
+  await startMissions(pyodide);
+  startBroken(pyodide);
+}).catch(error => {
   console.error(error);
-  say("The lab could not load. Check your internet connection and reload the page.");
+  say(NOT_LOADED);
 });

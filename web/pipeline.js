@@ -1,6 +1,7 @@
 // What the web page and the laptop page (core/viewer.html) share:
 // the pipeline map, the panel that explains a station, the guide to each service, and the CSV upload.
 const $ = id => document.getElementById(id);
+const HOME = new URL(".", document.currentScript.src).href;        // the web folder, wherever the page itself is
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");      // this person asked for less movement
 const wide = matchMedia("(min-width: 1000px)");                    // the map runs left to right, or top to bottom

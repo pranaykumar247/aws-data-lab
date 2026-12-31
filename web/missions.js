@@ -102,7 +102,7 @@ async function startMissions(pyodide) {
   };
 
   try {
-    await loadScript("vendor/editor.js");
+    await loadScript(HOME + "vendor/editor.js");
   } catch (error) {
     console.error(error);
     return codeSay("The editor could not load. Reload the page to try again.", "problem");
