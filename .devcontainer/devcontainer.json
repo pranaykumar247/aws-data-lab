@@ -1,0 +1,12 @@
+{
+  // GitHub Codespaces reads this file to prepare the lab in the cloud, so nothing is installed on the student's laptop.
+  "name": "AWS data lab",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pipx install uv && uv sync",
+  "postAttachCommand": "uv run lab.py start",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "AWS data lab", "onAutoForward": "openBrowser" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

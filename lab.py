@@ -1,7 +1,16 @@
 import socket
 import sys
 
+def is_open(port):
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=2).close()
+        return True
+    except OSError:
+        return False
+
 def start():
+    if is_open(8000):
+        sys.exit("The lab is already running. Open http://localhost:8000")
     from core.emulator import start_emulator
     from core.deploy import deploy
     from core.viewer import serve
@@ -15,11 +24,8 @@ def start():
         process.terminate()
 
 command = sys.argv[1] if len(sys.argv) > 1 else "help"
-if command in ("deploy", "send", "check"):
-    try:
-        socket.create_connection(("127.0.0.1", 4566), timeout=2).close()
-    except OSError:
-        sys.exit("The lab isn't running. Start it with: uv run lab.py start")
+if command in ("deploy", "send", "check") and not is_open(4566):
+    sys.exit("The lab isn't running. Start it with: uv run lab.py start")
 
 if command == "start":
     start()

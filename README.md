@@ -6,6 +6,12 @@ A small AWS data pipeline that runs completely on your laptop, for students who 
 
 **[Try it in your browser](https://pranaykumar247.github.io/aws-data-lab/web/)**, or run the full lab on your laptop with the steps below.
 
+To run the full lab without installing anything, open it in GitHub Codespaces. You need a free GitHub account.
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/pranaykumar247/aws-data-lab?quickstart=1)
+
+The first start takes a few minutes. The lab then opens in a new tab. If it doesn't, open the **Ports** tab and click the globe next to port 8000. When you finish, stop your codespace at [github.com/codespaces](https://github.com/codespaces), because free hours are limited each month.
+
 ## Start the lab
 
 You need [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/), which installs Python and everything else for you.
