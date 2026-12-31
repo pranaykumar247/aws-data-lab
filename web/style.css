@@ -1,19 +1,18 @@
 /* The page looks like a metro map: the pipeline is a line, each step is a station, and your file is the train. */
 @font-face { font-family: Overpass; src: url(vendor/overpass.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --page: #eef2f8; --card: #ffffff; --text: #14203a; --quiet: #52607a; --line: #c9d2e1; --track: #b3bfd3;
   --sign: #14203a; --on-sign: #ffffff; --action: #1552c8; --on-action: #ffffff;
   --token: #ffc629; --running: #9a5b00; --done: #0b7a4b; --failed: #c0271d; --mark: #ffe9a8; --zone: #dfe7f5;
   --word: #7a3e9d; --string: #0b6b45; --number: #9a4d00;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0e1526; --card: #18223a; --text: #e8edf8; --quiet: #a5b1c9; --line: #344262; --track: #4a5a7e;
-    --sign: #070c18; --on-sign: #ffffff; --action: #8db4ff; --on-action: #0a1430;
-    --token: #ffc629; --running: #ffc04d; --done: #55d39b; --failed: #ff8f85; --mark: #574511; --zone: #152039;
-    --word: #d3a6f0; --string: #8fdcb4; --number: #f3bd7a;
-  }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0e1526; --card: #18223a; --text: #e8edf8; --quiet: #a5b1c9; --line: #344262; --track: #4a5a7e;
+  --sign: #070c18; --on-sign: #ffffff; --action: #8db4ff; --on-action: #0a1430;
+  --token: #ffc629; --running: #ffc04d; --done: #55d39b; --failed: #ff8f85; --mark: #574511; --zone: #152039;
+  --word: #d3a6f0; --string: #8fdcb4; --number: #f3bd7a;
 }
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -35,10 +34,12 @@ header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; a
 header a { display: flex; align-items: center; gap: 8px; min-height: 56px; color: inherit; font-weight: 600; text-decoration: none; }
 header :focus-visible { outline-color: var(--token); outline-offset: -4px; }
 .brand { font-size: 20px; font-weight: 800; }
-nav { display: flex; gap: 24px; }
+nav { display: flex; gap: 24px; margin-left: auto; }
 nav a { border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
 nav a:hover { border-bottom-color: var(--quiet); }
 nav a[aria-current] { border-bottom-color: var(--token); }
+#theme { align-self: center; min-height: 40px; padding: 8px 14px 6px; border: 2px solid var(--quiet); border-radius: 99px; background: none; color: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; }
+#theme:hover { border-color: var(--token); }
 #progress { padding: 2px 8px 0; border-radius: 99px; background: var(--token); color: #14203a; font-size: 14px; white-space: nowrap; }
 #progress:empty { display: none; }
 
@@ -155,8 +156,8 @@ footer p + p { margin-top: 8px; }
   h1 { font-size: 28px; }
   header { padding: 0 16px; }
   header a { min-height: 48px; }
-  .brand { min-height: 40px; }
-  nav { gap: 20px; width: 100%; }
+  nav { order: 1; gap: 20px; width: 100%; }
+  #theme { margin: 6px 0; }
   main, footer { padding: 24px 16px; }
   #station, .two { grid-template-columns: minmax(0, 1fr); }
   #station, #mission-code, #mission-4 { padding: 20px 16px; }

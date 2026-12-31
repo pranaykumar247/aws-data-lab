@@ -6,11 +6,12 @@
 <title>Data Pipeline Lab</title>
 <meta name="description" content="Send a file and watch how AWS services check, clean and deliver it. Runs in your browser.">
 <!-- Raise the v number below when you change these files, so browsers fetch the new ones -->
-<link rel="stylesheet" href="style.css?v=7">
-<script src="pipeline.js?v=7" defer></script>
-<script src="sql.js?v=7" defer></script>
-<script src="missions.js?v=7" defer></script>
-<script src="app.js?v=7" defer></script>
+<link rel="stylesheet" href="style.css?v=9">
+<script src="theme.js?v=9"></script>
+<script src="pipeline.js?v=9" defer></script>
+<script src="sql.js?v=9" defer></script>
+<script src="missions.js?v=9" defer></script>
+<script src="app.js?v=9" defer></script>
 </head>
 <body>
 <header>
@@ -20,6 +21,7 @@
     <a href="#missions">Missions <span id="progress"></span></a>
     <a href="#guide">AWS guide</a>
   </nav>
+  <button id="theme">Dark mode</button>
 </header>
 <main id="pipeline" data-view>
   <h1>Send a file. Follow it through AWS.</h1>

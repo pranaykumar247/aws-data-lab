@@ -15,7 +15,7 @@ const STEPS = [
   ["Clean", "Glue", "A Python job removes duplicates and writes a new file to curated/."],
   ["TellTeamItWorked", "SNS", "The team hears that new data is ready to use."],
   ["TellTeamItFailed", "SNS", "The team hears that the file was rejected, and why."],
-  ["Rejected", "Step Functions", "The run is marked as failed, so it is easy to find later."],
+  ["Rejected", "Step Functions", "The workflow ends here and marks the run as failed, so it is easy to find later."],
 ];
 const BEFORE = ["Upload", "Rule", "StartPipeline"];                // these happen before the workflow starts
 
@@ -84,7 +84,7 @@ SERVICES.forEach(([name, short, purpose, here, file]) => {
 
 const STATE_TYPES = {
   Task: "A Task state does a piece of work, such as calling a Lambda or running a Glue job.",
-  Choice: "A Choice state does no work. It looks at the data and picks the next state.",
+  Choice: "A Choice state does no work. It looks at the data and picks the next state, like an if statement in Python.",
   Fail: "A Fail state ends the run and marks it as failed.",
 };
 let workflow = { States: {} };
@@ -92,6 +92,12 @@ let trip = [];                                             // this run so far: [
 let selected = "Upload";
 let token;                                                 // the file that moves along the map
 let spots = {};                                            // where each station is on the map
+
+// Choice and Fail states are parts of Step Functions, so the map does not name them after a service
+function ownKind(name) {
+  const type = workflow.States[name]?.Type;
+  return type === "Task" ? undefined : type;
+}
 
 function exits(name) {                                    // where a station leads: [next, label]
   if (BEFORE.includes(name)) return [[BEFORE[BEFORE.indexOf(name) + 1] ?? workflow.StartAt, ""]];
@@ -139,8 +145,9 @@ function drawMap(definition = workflow) {
   const edge = BEFORE.length * (flat ? 144 : 80);          // the workflow's own area
   svg("rect", flat ? { class: "zone", x: edge + 4, y: 8, width: width - edge - 8, height: height - 16, rx: 12 }
     : { class: "zone", x: 2, y: edge + 6, width: 356, height: height - edge - 8, rx: 12 }, map);
-  svg("text", { class: "zone-name", x: flat ? edge + 24 : 18, y: flat ? 38 : edge + 32 }, map, "Step Functions workflow");
+  svg("text", { class: "zone-name", x: flat ? edge + 24 : 18, y: flat ? 38 : edge + 32 }, map, "Inside Step Functions");
 
+  const lines = svg("g", {}, map);
   for (const from of Object.keys(level)) {
     for (const [to, label] of exits(from)) {
       const a = spots[from], b = spots[to];
@@ -155,7 +162,7 @@ function drawMap(definition = workflow) {
         line = `M${a.x} ${a.y}H${b.x + 20}Q${b.x} ${a.y} ${b.x} ${a.y + 20}V${b.y}`;
         note = { x: b.x + 36, y: a.y - 10 };
       }
-      const group = svg("g", { class: "edge" + (main.has(to) ? "" : " reject"), "data-edge": `${from}>${to}` }, map);
+      const group = svg("g", { class: "edge" + (main.has(to) ? "" : " reject"), "data-edge": `${from}>${to}` }, lines);
       svg("path", { d: line }, group);
       if (label) svg("text", note, group, label);
     }
@@ -163,7 +170,7 @@ function drawMap(definition = workflow) {
 
   for (const [name, { x, y }] of Object.entries(spots)) {
     const good = main.has(name);
-    const service = STEPS.find(([step]) => step === name)?.[1] ?? "Step Functions";
+    const service = ownKind(name) ?? STEPS.find(([step]) => step === name)?.[1] ?? "Step Functions";
     const node = svg("g", { class: "node", "data-state": name, role: "button", tabindex: 0 }, map);
     svg("rect", flat ? { class: "target", x: x - 68, y: good ? y - 66 : y - 22, width: 136, height: 88, rx: 8 }
       : { class: "target", x: x - 22, y: y - 26, width: good ? 166 : 150, height: 52, rx: 8 }, node);
@@ -201,7 +208,9 @@ function paint() {
     node.setAttribute("aria-pressed", state === selected);
     node.setAttribute("aria-label", `${state}, ${LOOKS[looks[state]] ?? "not visited yet"}`);
   });
-  document.querySelectorAll("#map .edge").forEach(edge => edge.classList.toggle("used", used.includes(edge.dataset.edge)));
+  document.querySelectorAll("#map .edge").forEach(edge => {
+    if (edge.classList.toggle("used", used.includes(edge.dataset.edge))) edge.parentNode.append(edge);     // on top where lines share a track
+  });
   const spot = spots[trip.at(-1)?.name];
   token?.classList.toggle("shown", Boolean(spot));         // the file waits just beside its station
   if (spot) token.setAttribute("transform", `translate(${spot.x + (wide.matches ? 36 : spot.x < 100 ? 144 : -36)} ${spot.y})`);
@@ -258,14 +267,16 @@ function explain() {
   $("station-look").textContent = LOOKS[look] ?? "not visited yet";
   $("station-look").className = "look " + (look ?? "");
   $("station-text").innerHTML = text;
-  $("station-service").textContent = `What is ${service}?`;
-  $("station-purpose").innerHTML = SERVICES.find(([name]) => name === service)[2];
+  const kind = ownKind(selected);
+  $("station-service").textContent = kind ? `What is a ${kind} state?` : `What is ${service}?`;
+  $("station-purpose").innerHTML = kind ? `${STATE_TYPES[kind] ?? ""} It is a part of Step Functions, not a separate AWS service.`
+    : SERVICES.find(([name]) => name === service)[2];
   $("station-guide").href = "#" + aboutId(service);
   $("station-guide").textContent = `Read more about ${service}`;
   $("station-data").textContent = data || "Send a file, and its data at this station appears here.";
   $("station-definition").hidden = !state;
   if (state) {
-    $("station-type").textContent = STATE_TYPES[state.Type] ?? "";
+    $("station-type").textContent = kind ? "" : STATE_TYPES[state.Type];
     $("station-code").textContent = JSON.stringify(state, null, 2);
   }
 }

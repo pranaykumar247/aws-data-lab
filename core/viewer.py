@@ -9,6 +9,7 @@ from core.pipeline import RULE
 PAGE_FILES = {
     "/": ("core/viewer.html", "text/html; charset=utf-8"),
     "/style.css": ("web/style.css", "text/css; charset=utf-8"),
+    "/theme.js": ("web/theme.js", "text/javascript; charset=utf-8"),
     "/pipeline.js": ("web/pipeline.js", "text/javascript; charset=utf-8"),
     "/vendor/overpass.woff2": ("web/vendor/overpass.woff2", "font/woff2"),
 }
