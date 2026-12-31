@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AWS data lab</title>
+<title>Data Pipeline Lab by StackNeev</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <script src="/theme.js"></script>
 </head>
 <body>
 <header>
-  <a class="brand" href="#pipeline">AWS data lab</a>
+  <a class="brand" href="#pipeline"><img src="/logo.svg" alt="" width="36" height="36"><span><strong>StackNeev</strong> Data Pipeline Lab</span></a>
   <nav aria-label="Views">
     <a href="#pipeline">Pipeline</a>
     <a href="#guide">AWS guide</a>
@@ -26,7 +27,7 @@
     <input type="file" id="own-file" accept=".csv,text/csv" hidden>
   </div>
   <p id="status" role="status">No file sent yet.</p>
-  <div id="map"><p>The map is loading.</p></div>
+  <div id="map" class="blueprint"><p>The map is loading.</p></div>
   <section id="station" aria-labelledby="station-name">
     <div>
       <div class="title"><h2 id="station-name"></h2><span id="station-look" class="look"></span></div>
@@ -51,6 +52,11 @@
   <p class="lead">Seven services work together here, and each one has its own job.</p>
   <div id="services"></div>
 </main>
+<footer>
+  <p class="line">Real pipelines break. Learn to fix them.</p>
+  <p><a href="https://www.instagram.com/stackneev/">Instagram</a> <a href="https://github.com/stackneev">GitHub</a></p>
+  <p>This lab runs on your computer. Not affiliated with or endorsed by Amazon Web Services.</p>
+</footer>
 <script src="/pipeline.js"></script>
 <script>
 let rule;                                              // the EventBridge rule and its target

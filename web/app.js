@@ -131,14 +131,16 @@ async function start() {
     pyodide.FS.mkdirTree("/lab/" + to.split("/").slice(0, -1).join("/"));
     pyodide.FS.writeFile("/lab/" + to, await answer.text());
   };
-  await Promise.all([load("browser_lab.py", "browser_lab.py"), load("missions.py", "missions.py"), ...LAB_FILES.map(f => load("../" + f, f))]);
+  await Promise.all([load("browser_lab.py", "browser_lab.py"), load("missions.py", "missions.py"), load("broken.py", "broken.py"),
+    ...Object.values(BROKEN).map(({ path }) => load(path, path)), ...LAB_FILES.map(f => load("../" + f, f))]);
   pyodide.runPython("import os, sys; sys.dont_write_bytecode = True; os.chdir('/lab'); sys.path.insert(0, '/lab')");
-  lab = pyodide.runPython("import browser_lab, missions; {**vars(browser_lab), 'solve': missions.solve, 'sample': missions.sample}");
+  lab = pyodide.runPython("import browser_lab, broken, missions; {**vars(browser_lab), 'solve': missions.solve, 'sample': missions.sample, 'fix': broken.fix}");
   drawMap(JSON.parse(lab.get("workflow")()));
   say("Ready. Send a good file first.");
   buttons.forEach(b => { b.disabled = false; });
   startSql(lab);
   await startMissions(pyodide);
+  startBroken(pyodide);
 }
 
 async function send(upload) {

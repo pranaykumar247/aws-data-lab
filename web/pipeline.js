@@ -137,7 +137,7 @@ function drawMap(definition = workflow) {
   for (const name of Object.keys(level)) {
     spots[name] = flat
       ? { x: 72 + level[name] * 144, y: main.has(name) ? 132 : 252 }
-      : { x: main.has(name) ? 212 : 36, y: 36 + level[name] * 80 + (level[name] >= BEFORE.length ? 44 : 0) };
+      : { x: main.has(name) ? 206 : 36, y: 36 + level[name] * 80 + (level[name] >= BEFORE.length ? 44 : 0) };
   }
   const [width, height] = flat ? [144 + last * 144, 340] : [360, 124 + last * 80];
   const map = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "group", "aria-label": "Pipeline map" }, document.createElement("div"));
@@ -212,8 +212,8 @@ function paint() {
     if (edge.classList.toggle("used", used.includes(edge.dataset.edge))) edge.parentNode.append(edge);     // on top where lines share a track
   });
   const spot = spots[trip.at(-1)?.name];
-  token?.classList.toggle("shown", Boolean(spot));         // the file waits just beside its station
-  if (spot) token.setAttribute("transform", `translate(${spot.x + (wide.matches ? 36 : spot.x < 100 ? 144 : -36)} ${spot.y})`);
+  token?.classList.toggle("shown", Boolean(spot));         // the file waits beside its station, or above it on a phone
+  if (spot) token.setAttribute("transform", wide.matches ? `translate(${spot.x + 36} ${spot.y})` : `translate(${spot.x} ${spot.y - 36})`);
   explain();
 }
 

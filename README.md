@@ -1,10 +1,19 @@
-# AWS data lab
+<img src="web/icon.svg" alt="" width="72">
+
+# Data Pipeline Lab by StackNeev
+
+Real pipelines break. Learn to fix them.
 
 A small AWS data pipeline that runs completely on your laptop, for students who want to learn data engineering by watching it work. You don't need an AWS account, a credit card or Docker.
 
 ![A good file and then a bad file moving through the pipeline](docs/pipeline.gif)
 
-**[Try it in your browser](https://pranaykumar247.github.io/aws-data-lab/web/)**, or run the full lab on your laptop with the steps below.
+**[Try it in your browser](https://pranaykumar247.github.io/aws-data-lab/web/)**, or run the full lab on your laptop with the steps below. The browser version also has:
+
+- **Fix the broken pipeline:** three real problems, with the code that causes them
+- **Workflows:** seven Step Functions patterns that you can run and break
+- **Glue:** seven common jobs, with data before and after
+- **Athena:** six SQL questions, and what makes a query cheap or expensive
 
 To run the full lab without installing anything, open it in GitHub Codespaces. You need a free GitHub account.
 

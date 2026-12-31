@@ -22,6 +22,13 @@ class PretendS3:
     def get_object(self, Bucket, Key):
         return {"Body": io.BytesIO(files[Key])}
 
+    def list_objects_v2(self, Bucket, Prefix=""):
+        found = [{"Key": name} for name in sorted(files) if name.startswith(Prefix)]
+        return {"KeyCount": len(found), "Contents": found} if found else {"KeyCount": 0}
+
+    def delete_object(self, Bucket, Key):
+        files.pop(Key, None)
+
 class PretendStepFunctions:
     def start_execution(self, stateMachineArn, name, input):
         started.append(input)
@@ -45,8 +52,11 @@ def upload_own(name, text):
     return new_file(save(name, text))
 
 def new_file(key):
-    return json.dumps({"source": "aws.s3", "detail-type": "Object Created",
-                       "detail": {"bucket": {"name": BUCKET}, "object": {"key": key}}})
+    return json.dumps(event_for(key))
+
+def event_for(key, bucket=BUCKET):
+    return {"source": "aws.s3", "detail-type": "Object Created",
+            "detail": {"bucket": {"name": bucket}, "object": {"key": key}}}
 
 def matches(pattern, value):
     if isinstance(pattern, dict):
@@ -104,7 +114,7 @@ def explain(error):
     if isinstance(error, SyntaxError):
         return f"{type(error).__name__}: {error.msg} (line {error.lineno})"
     for part in reversed(traceback.extract_tb(error.__traceback__)):
-        if any(folder in part.filename for folder in ("lambdas/", "glue/", "practice/")):
+        if any(folder in part.filename for folder in ("lambdas/", "glue/", "practice/", "broken/")):
             return f"{text} (line {part.lineno} of {part.filename.removeprefix('/lab/')})"
     return text
 

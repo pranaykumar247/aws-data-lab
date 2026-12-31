@@ -4,12 +4,6 @@ const COLUMNS = "{order_id: 'VARCHAR', order_date: 'VARCHAR', city: 'VARCHAR', i
 const ANSWER = "SELECT city, SUM(amount) FROM orders GROUP BY city";
 let database;                                                         // loaded only when someone runs a query
 
-function sqlSay(text, look = "") {
-  const status = document.getElementById("sql-status");
-  status.textContent = text;
-  status.className = "result-text " + look;
-}
-
 async function loadDatabase() {
   await loadScript("vendor/duckdb.js");
   const code = new Blob([`importScripts("${DUCKDB}duckdb-browser-eh.worker.js")`], { type: "text/javascript" });
@@ -23,21 +17,27 @@ async function loadDatabase() {
 }
 
 // Like Athena, read every file in curated/ each time a query runs. An amount that is not a number becomes NULL.
-async function openOrders(lab) {
+async function openOrders(lab, sqlSay) {
   const names = JSON.parse(lab.get("list_files")()).filter(name => name.startsWith("curated/"));
   if (!names.length) {                                                // nothing to query yet, so clean one file first
     lab.get("sample")();
-    return openOrders(lab);
+    return openOrders(lab, sqlSay);
   }
   if (!database) {
     sqlSay("Loading the SQL engine. This happens once and can take a little while.");
     database = await loadDatabase();
   }
-  for (const name of names) await database.db.registerFileText(name, lab.get("read_text")(name));
+  let size = 0;                                                       // Athena would read all of these files
+  for (const name of names) {
+    const text = lab.get("read_text")(name);
+    size += new Blob([text]).size;
+    await database.db.registerFileText(name, text);
+  }
   const list = names.map(name => `'${name}'`).join(", ");
   await database.connection.query(`CREATE OR REPLACE VIEW orders AS
     SELECT * REPLACE (TRY_CAST(amount AS DOUBLE) AS amount) FROM read_csv([${list}], header = true, columns = ${COLUMNS})`);
-  return names.length;
+  await openPractice();
+  return { files: names.length, size };
 }
 
 async function runSql(sql) {
@@ -47,10 +47,10 @@ async function runSql(sql) {
   return { header, rows };
 }
 
-function showResult({ header, rows }) {
-  document.getElementById("result-head").replaceChildren(line(header, "th"));
-  document.getElementById("result-body").replaceChildren(...rows.map(row => line(row, "td")));
-  document.getElementById("result").hidden = false;
+function showResult({ header, rows }, prefix) {
+  document.getElementById(prefix + "result-head").replaceChildren(line(header, "th"));
+  document.getElementById(prefix + "result-body").replaceChildren(...rows.map(row => line(row, "td")));
+  document.getElementById(prefix + "result").hidden = false;
 }
 
 // The same idea as mission_4 in core/checks.py: compare the result, not the query
@@ -62,35 +62,50 @@ async function checkMission({ rows }) {
   return highestFirst ? "" : "NOT YET: the totals are right. Now put the highest first.";
 }
 
-function startSql(lab) {
-  const query = document.getElementById("query");
-  const run = document.getElementById("run-sql");
-  const check = document.getElementById("check-sql");
+// One place to write SQL: a query box, two buttons and a result. The ids of its parts begin with the prefix.
+function sqlBox(lab, prefix, { check, praise, ran = () => {} }) {
+  const part = name => document.getElementById(prefix + name);
+  const query = part("query");
+  const buttons = [part("run-sql"), part("check-sql")];
+  const say = (text, look = "") => {
+    part("sql-status").textContent = text;
+    part("sql-status").className = "result-text " + look;
+  };
 
   async function go(checking) {
-    run.disabled = check.disabled = true;
+    buttons.forEach(button => { button.disabled = true; });
     try {
-      const files = await openOrders(lab);
+      const { files, size } = await openOrders(lab, say);
       const result = await runSql(query.value);
-      showResult(result);
-      const hint = checking && await checkMission(result);
-      if (hint) sqlSay(hint, "problem");
-      else if (checking) {
-        passed("4");
-        sqlSay("PASSED. Look at the city names again: are these totals really right?", "passed");
-      }
-      else sqlSay(`${result.rows.length} ${result.rows.length === 1 ? "row" : "rows"}, from ${files} clean ${files === 1 ? "file" : "files"}.`);
+      showResult(result, prefix);
+      ran(files, size);
+      const hint = checking && await check(result);
+      if (hint) say(hint, "problem");
+      else if (checking) say(praise(), "passed");
+      else say(`${result.rows.length} ${result.rows.length === 1 ? "row" : "rows"}, from ${files} clean ${files === 1 ? "file" : "files"}.`);
     } catch (error) {
-      document.getElementById("result").hidden = true;
-      sqlSay(error.message, "problem");
+      part("result").hidden = true;
+      say(error.message, "problem");
     }
-    run.disabled = check.disabled = false;
+    buttons.forEach(button => { button.disabled = false; });
   }
 
-  run.addEventListener("click", () => go(false));
-  check.addEventListener("click", () => go(true));
+  buttons[0].addEventListener("click", () => go(false));
+  buttons[1].addEventListener("click", () => go(true));
   query.addEventListener("keydown", event => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !run.disabled) go(false);
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !buttons[0].disabled) go(false);
   });
-  run.disabled = check.disabled = false;
+  buttons.forEach(button => { button.disabled = false; });
+  return say;
+}
+
+function startSql(lab) {
+  sqlBox(lab, "", {
+    check: checkMission,
+    praise() {
+      passed("4");
+      return "PASSED. Look at the city names again: are these totals really right?";
+    },
+  });
+  startAthena(lab);
 }

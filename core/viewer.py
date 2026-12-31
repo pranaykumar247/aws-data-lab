@@ -11,7 +11,10 @@ PAGE_FILES = {
     "/style.css": ("web/style.css", "text/css; charset=utf-8"),
     "/theme.js": ("web/theme.js", "text/javascript; charset=utf-8"),
     "/pipeline.js": ("web/pipeline.js", "text/javascript; charset=utf-8"),
-    "/vendor/overpass.woff2": ("web/vendor/overpass.woff2", "font/woff2"),
+    "/logo.svg": ("web/logo.svg", "image/svg+xml"),
+    "/icon.svg": ("web/icon.svg", "image/svg+xml"),
+    "/vendor/sora.woff2": ("web/vendor/sora.woff2", "font/woff2"),
+    "/vendor/jetbrains-mono.woff2": ("web/vendor/jetbrains-mono.woff2", "font/woff2"),
 }
 
 def setup():

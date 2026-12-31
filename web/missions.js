@@ -74,7 +74,7 @@ function makeEditor(parent, changed) {
   ]);
   const look = EditorView.theme({
     "&": { fontSize: "16px", color: "var(--text)" },
-    ".cm-scroller": { fontFamily: "ui-monospace, Consolas, monospace", overflow: "auto" },
+    ".cm-scroller": { fontFamily: "var(--mono)", overflow: "auto" },
     ".cm-gutters": { backgroundColor: "var(--card)", color: "var(--quiet)", border: "none" },
     ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "color-mix(in srgb, var(--action) 10%, transparent)" },
     ".cm-cursor": { borderLeftColor: "var(--text)" },
