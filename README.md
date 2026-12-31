@@ -8,7 +8,7 @@ A small AWS data pipeline that runs completely on your laptop, for students who 
 
 ![A good file and then a bad file moving through the pipeline](docs/pipeline.gif)
 
-**[Try it in your browser](https://pranaykumar247.github.io/aws-data-lab/web/)**, or run the full lab on your laptop with the steps below. The browser version also has:
+**[Try it in your browser](https://pipeline.stackneev.com)**, or run the full lab on your laptop with the steps below. The browser version also has:
 
 - **Fix the broken pipeline:** three real problems, with the code that causes them
 - **Workflows:** seven Step Functions patterns that you can run and break
