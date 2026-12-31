@@ -1,49 +1,18 @@
 const PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/";     // Python that runs in the browser
 const LAB_FILES = ["core/config.py", "core/data.py", "core/pipeline.py",
   "lambdas/start_pipeline.py", "lambdas/validate.py", "glue/clean_orders.py"];
-const STEP_TIME = 900;                                                // slow enough to follow
+const SHOWN = 200;                                                    // rows of a file to show on the page
 
-const STEPS = [
-  ["Upload", "S3", "A new file lands in the raw/ folder. S3 tells EventBridge about it."],
-  ["Rule", "EventBridge", "A rule watches for new files in raw/. When one matches, it calls a Lambda."],
-  ["StartPipeline", "Lambda", "A small function starts the pipeline and passes on the file's name."],
-  ["Validate", "Lambda", "A small function checks that the file has every column we need."],
-  ["IsValid", "Step Functions", "The pipeline chooses a path: clean the file, or reject it."],
-  ["Clean", "Glue", "A Python job removes duplicates and writes a new file to curated/."],
-  ["TellTeamItWorked", "SNS", "The team hears that new data is ready to use."],
-  ["TellTeamItFailed", "SNS", "The team hears that the file was rejected, and why."],
-];
-
-const $ = id => document.getElementById(id);
-const say = text => { $("status").textContent = text; };
-const wait = ms => new Promise(done => setTimeout(done, ms));
-const buttons = document.querySelectorAll("button[data-kind]");
+const buttons = document.querySelectorAll("button[data-kind], #upload");
 let lab;                                                              // the Python side, once loaded
 
-// ---------- the steps ----------
-
-STEPS.forEach(([name, service, text]) => {
-  const li = document.createElement("li");
-  li.id = name;
-  li.innerHTML = `<div class="step-head"><strong>${service}</strong><span class="name">${name}</span><span class="state">waiting</span></div>
-    <p>${text}</p><details hidden><summary>See the data</summary><pre></pre></details>`;
-  $("steps").append(li);
-});
-
-function paint(name, state, data) {
-  const li = $(name);
-  li.className = state;
-  li.querySelector(".state").textContent = state || "waiting";
-  li.querySelector("details").hidden = !data;
-  if (data) li.querySelector("pre").textContent = data;
-}
-
-async function step(name, work, endState = "done") {
-  paint(name, "running");
-  await wait(STEP_TIME);
-  const result = await work();
-  paint(name, endState, typeof result === "string" ? result : JSON.stringify(result, null, 2));
-  return result;
+function say(text, link, place) {                                     // the line under the buttons, with an optional next step
+  $("status").textContent = text + " ";
+  if (!link) return;
+  const next = document.createElement("a");
+  next.textContent = link;
+  next.href = place;
+  $("status").append(next);
 }
 
 // ---------- the trigger, then the same path as core/pipeline.py ----------
@@ -55,27 +24,36 @@ function python(name, ...inputs) {
   return result;
 }
 
-const skipTheRest = () => STEPS.forEach(([name]) => { if (!$(name).className) paint(name, "skipped"); });
+async function step(name, work, look = "done") {
+  await arrive(name);
+  try {
+    const result = await work();
+    leave(look, result);
+    return result;
+  } catch (error) {
+    leave("failed", error.message);
+    throw error;
+  }
+}
 
 async function reject(event, reason) {
+  const why = [reason].flat().join(", ");
   await step("TellTeamItFailed", () => `Rejected ${event.key}: ${JSON.stringify(reason)}`, "failed");
-  skipTheRest();
-  say(`${event.key} was rejected. Open the red step to see why.`);
+  await step("Rejected", () => "BadFile", "failed");
+  say(`Rejected: ${why}.`, "Try changing the code", "#missions");
 }
 
 async function run(upload) {
-  STEPS.forEach(([name]) => paint(name, ""));
-  say("Your file is moving through the pipeline.");
+  newTrip();
+  say("Your file is on its way.");
   let event = await step("Upload", upload);
-  showFiles(event.detail.object.key);
+  compare(event.detail.object.key);
   const { matched } = await step("Rule", () => python("rule", event));
   if (!matched) return say("No rule matched this file, so nothing started.");
   event = await step("StartPipeline", () => python("trigger", event));
   try {
     event = await step("Validate", () => python("check", event));
-  } catch (error) {
-    paint("Validate", "failed", error.message);
-    skipTheRest();
+  } catch {
     return say("Validate crashed, so the run stopped. This step has no Catch, so the team was not told.");
   }
   await step("IsValid", () => event.valid ? "valid is true, so the next step is Clean" : "valid is false, so the file is rejected");
@@ -83,32 +61,34 @@ async function run(upload) {
   try {
     event = await step("Clean", () => python("clean", event));
   } catch (error) {
-    paint("Clean", "failed", error.message);
     return reject(event, error.message);
   }
-  showFiles(event.cleaned);
+  compare(event.key);
   await step("TellTeamItWorked", () => `Loaded ${event.key}`);
-  paint("TellTeamItFailed", "skipped");
-  say("Done. Compare the raw file with the curated file, then ask a question with SQL below.");
+  say("Your file made it. Compare it before and after below, then", "ask a question with SQL", "#mission-4");
 }
 
-// ---------- the files ----------
+// ---------- the file before and after ----------
 
-function showFiles(open) {
+function compare(key) {
   const names = JSON.parse(lab.get("list_files")());
-  for (const folder of ["raw", "curated"]) {
-    $(folder).replaceChildren(...names.filter(n => n.startsWith(folder + "/")).map(name => {
-      const button = document.createElement("button");
-      button.textContent = name.split("/")[1];
-      button.setAttribute("aria-pressed", name === open);
-      button.addEventListener("click", () => showFiles(name));
-      const li = document.createElement("li");
-      li.append(button);
-      return li;
-    }));
-    $(folder + "-empty").hidden = $(folder).children.length > 0;
-  }
-  showTable(open);
+  $("files").replaceChildren(...names.filter(name => name.startsWith("raw/")).map(name => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name.replace("raw/", "");
+    option.selected = name === key;
+    return option;
+  }));
+  $("compare").hidden = !key.startsWith("raw/");
+  if ($("compare").hidden) return;
+  showTable("raw", key);
+  const cleaned = key.replace("raw/", "curated/");
+  const missing = !names.includes(cleaned);
+  $("curated-empty").hidden = !missing;
+  $("curated-table").hidden = $("curated-note").hidden = missing;
+  if (!missing) showTable("curated", cleaned);
+  const repeated = document.querySelector("#raw-body .repeated");       // show the row that cleaning removes
+  $("raw-table").scrollTop = $("curated-table").scrollTop = repeated ? repeated.offsetTop - 200 : 0;
 }
 
 function line(cells, tag) {
@@ -121,23 +101,23 @@ function line(cells, tag) {
   return tr;
 }
 
-function showTable(name) {
+function showTable(side, name) {
   const [header = [], ...rows] = JSON.parse(lab.get("read_table")(name));
+  const id = header.indexOf("order_id");
   const seen = new Set();
   let repeated = 0;
-  $("table-head").replaceChildren(line(header, "th"));
-  $("table-body").replaceChildren(...rows.map(row => {
+  $(side + "-head").replaceChildren(line(header, "th"));
+  $(side + "-body").replaceChildren(...rows.map(row => {
     const tr = line(row, "td");
-    if (seen.has(row[0])) { tr.className = "repeated"; repeated++; }
-    seen.add(row[0]);
+    if (id >= 0 && seen.has(row[id])) { tr.className = "repeated"; repeated++; }
+    seen.add(row[id]);
     return tr;
-  }));
+  }).slice(0, SHOWN));
   const notes = [`${rows.length} ${rows.length === 1 ? "order" : "orders"}`];
-  if (repeated) notes.push(`${repeated} repeated ${repeated === 1 ? "order" : "orders"}, highlighted below`);
+  if (repeated) notes.push(`${repeated} repeated, highlighted below`);
   if (!header.includes("amount")) notes.push("the amount column is missing");
-  $("table-name").textContent = name;
-  $("table-note").textContent = notes.join(", ");
-  $("table").hidden = false;
+  if (rows.length > SHOWN) notes.push(`showing the first ${SHOWN}`);
+  $(side + "-note").textContent = notes.join(", ");
 }
 
 // ---------- start ----------
@@ -153,7 +133,8 @@ async function start() {
   };
   await Promise.all([load("browser_lab.py", "browser_lab.py"), load("missions.py", "missions.py"), ...LAB_FILES.map(f => load("../" + f, f))]);
   pyodide.runPython("import os, sys; sys.dont_write_bytecode = True; os.chdir('/lab'); sys.path.insert(0, '/lab')");
-  lab = pyodide.runPython("import browser_lab, missions; {**vars(browser_lab), 'solve': missions.solve}");
+  lab = pyodide.runPython("import browser_lab, missions; {**vars(browser_lab), 'solve': missions.solve, 'sample': missions.sample}");
+  drawMap(JSON.parse(lab.get("workflow")()));
   say("Ready. Send a good file first.");
   buttons.forEach(b => { b.disabled = false; });
   startSql(lab);
@@ -161,7 +142,7 @@ async function start() {
 }
 
 async function send(upload) {
-  const busy = [...buttons, $("solve")].filter(button => !button.disabled);
+  const busy = [...buttons, $("solve"), $("watch")].filter(button => !button.disabled);
   busy.forEach(button => { button.disabled = true; });
   try {
     await run(upload);
@@ -172,7 +153,10 @@ async function send(upload) {
   busy.forEach(button => { button.disabled = false; });
 }
 
-buttons.forEach(b => b.addEventListener("click", () => send(() => python("upload", b.dataset.kind))));
+$("files").addEventListener("change", event => compare(event.target.value));
+document.querySelectorAll("button[data-kind]").forEach(b =>
+  b.addEventListener("click", () => send(() => python("upload", b.dataset.kind))));
+allowUpload((name, text) => send(() => python("upload_own", name, text)));
 
 start().catch(error => {
   console.error(error);

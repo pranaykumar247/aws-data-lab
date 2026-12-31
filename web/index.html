@@ -6,57 +6,83 @@
 <title>Data Pipeline Lab</title>
 <meta name="description" content="Send a file and watch how AWS services check, clean and deliver it. Runs in your browser.">
 <!-- Raise the v number below when you change these files, so browsers fetch the new ones -->
-<link rel="stylesheet" href="style.css?v=4">
-<script src="sql.js?v=4" defer></script>
-<script src="missions.js?v=4" defer></script>
-<script src="app.js?v=4" defer></script>
+<link rel="stylesheet" href="style.css?v=7">
+<script src="pipeline.js?v=7" defer></script>
+<script src="sql.js?v=7" defer></script>
+<script src="missions.js?v=7" defer></script>
+<script src="app.js?v=7" defer></script>
 </head>
 <body>
 <header>
-  <h1>Data Pipeline Lab</h1>
-  <p>Send a file of college shop orders and watch how AWS services check it, clean it and tell the team. Everything runs in your browser, so there is nothing to install and no account to create.</p>
+  <a class="brand" href="#pipeline">Data Pipeline Lab</a>
+  <nav aria-label="Views">
+    <a href="#pipeline">Pipeline</a>
+    <a href="#missions">Missions <span id="progress"></span></a>
+    <a href="#guide">AWS guide</a>
+  </nav>
+</header>
+<main id="pipeline" data-view>
+  <h1>Send a file. Follow it through AWS.</h1>
   <div class="actions">
     <button data-kind="good" disabled>Send a good file</button>
     <button data-kind="bad" class="second" disabled>Send a bad file</button>
+    <button id="upload" class="second" disabled>Upload your own CSV</button>
+    <input type="file" id="own-file" accept=".csv,text/csv" hidden>
   </div>
   <p id="status" role="status">Loading Python into your browser. The first time can take a little while.</p>
-</header>
-<main>
-  <section aria-labelledby="pipeline-title">
-    <h2 id="pipeline-title">The pipeline</h2>
-    <ol id="steps"></ol>
+  <div id="map"><p>The map is loading.</p></div>
+  <section id="station" aria-labelledby="station-name">
+    <div>
+      <div class="title"><h2 id="station-name"></h2><span id="station-look" class="look"></span></div>
+      <p id="station-text"></p>
+      <h3 id="station-service"></h3>
+      <p id="station-purpose"></p>
+      <p><a id="station-guide" href="#guide"></a></p>
+    </div>
+    <div>
+      <h3>The data at this station</h3>
+      <pre id="station-data" tabindex="0"></pre>
+      <details id="station-definition"><summary>How this state is defined</summary>
+        <p id="station-type"></p>
+        <pre id="station-code"></pre>
+      </details>
+    </div>
   </section>
-  <section aria-labelledby="files-title">
-    <h2 id="files-title">Files in S3</h2>
-    <div class="folders">
+  <section id="compare" aria-labelledby="compare-title" hidden>
+    <div class="title"><h2 id="compare-title">Before and after</h2>
+      <label>File <select id="files"></select></label></div>
+    <div class="two">
       <div>
         <h3>raw/</h3>
-        <p class="hint">Original files, never changed</p>
-        <ul id="raw"></ul>
-        <p id="raw-empty" class="empty">No files yet</p>
+        <p id="raw-note"></p>
+        <div id="raw-table" class="scroll" tabindex="0" role="region" aria-label="The file before cleaning">
+          <table><thead id="raw-head"></thead><tbody id="raw-body"></tbody></table>
+        </div>
       </div>
       <div>
         <h3>curated/</h3>
-        <p class="hint">Clean files, ready to use</p>
-        <ul id="curated"></ul>
-        <p id="curated-empty" class="empty">No files yet</p>
-      </div>
-    </div>
-    <div id="table" hidden>
-      <h3 id="table-name"></h3>
-      <p id="table-note"></p>
-      <div class="scroll" tabindex="0" role="region" aria-labelledby="table-name">
-        <table><thead id="table-head"></thead><tbody id="table-body"></tbody></table>
+        <p id="curated-note"></p>
+        <p id="curated-empty">No clean copy yet. One appears here only when the Clean step works.</p>
+        <div id="curated-table" class="scroll" tabindex="0" role="region" aria-label="The file after cleaning">
+          <table><thead id="curated-head"></thead><tbody id="curated-body"></tbody></table>
+        </div>
       </div>
     </div>
   </section>
+  <p class="own">Your own file needs the columns <code>order_id,order_date,city,item,amount</code>. It stays in this browser and is not sent anywhere. <a id="sample" download="my-orders.csv">Download a sample to edit</a></p>
 </main>
-<section class="part" aria-labelledby="code-title">
-  <h2 id="code-title">Change the code</h2>
-  <p>Solve each mission by changing a Python file. Missions 2 and 3 use the real files behind the pipeline. Your code stays in this browser.</p>
-  <div class="tabs" id="mission-tabs"></div>
-  <div class="two">
-    <div>
+<main id="missions" data-view hidden>
+  <h1>Change the code behind the pipeline</h1>
+  <p class="lead">Solve four missions, then watch your own code work on the map. Your progress is saved in this browser.</p>
+  <div class="mission">
+    <ol id="mission-list">
+      <li><button data-mission="1" aria-pressed="true"><strong>S3</strong><span class="look"></span><span class="goal">Upload your own file</span></button></li>
+      <li><button data-mission="2" aria-pressed="false"><strong>Lambda</strong><span class="look"></span><span class="goal">Reject negative amounts</span></button></li>
+      <li><button data-mission="3" aria-pressed="false"><strong>Glue</strong><span class="look"></span><span class="goal">Fix the city names</span></button></li>
+      <li><button data-mission="4" aria-pressed="false"><strong>Athena</strong><span class="look"></span><span class="goal">Find the top city</span></button></li>
+    </ol>
+    <div id="mission-code">
+      <div id="mission-text"></div>
       <p id="file-name" class="file-name"></p>
       <div id="editor"></div>
       <div class="actions">
@@ -64,15 +90,14 @@
         <button id="reset" class="second" disabled>Start again</button>
       </div>
       <p id="code-status" class="result-text" role="status">The editor is loading.</p>
+      <button id="watch" class="go" hidden>Watch it on the map</button>
     </div>
-    <div id="mission-text"></div>
-  </div>
-</section>
-<section class="part" aria-labelledby="sql-title">
-  <h2 id="sql-title">Ask a question with SQL</h2>
-  <p>Athena runs SQL directly on the files in <code>curated/</code>. The table is called <code>orders</code>, and its columns are order_id, order_date, city, item and amount.</p>
-  <div class="two">
-    <div>
+    <div id="mission-4" hidden>
+      <h2>Find which city sells the most</h2>
+      <p>Change the query so it returns each city and its total amount, highest first.</p>
+      <details><summary>Hint 1</summary><p>You need one row per city, so keep <code>GROUP BY</code>. Which function adds up a column?</p></details>
+      <details><summary>Hint 2</summary><p><code>ORDER BY</code> sorts from lowest to highest unless you tell it otherwise.</p></details>
+      <p>Athena runs SQL directly on the files in <code>curated/</code>. The table is called <code>orders</code>, and its columns are order_id, order_date, city, item and amount.</p>
       <label for="query">Your query</label>
       <textarea id="query" rows="6" spellcheck="false" autocapitalize="off">SELECT city, COUNT(*) AS orders
 FROM orders
@@ -81,19 +106,18 @@ GROUP BY city</textarea>
         <button id="run-sql" disabled>Run the query</button>
         <button id="check-sql" class="second" disabled>Check mission 4</button>
       </div>
-      <p id="sql-status" class="result-text" role="status">Send a good file first, so there is something to query.</p>
-    </div>
-    <div>
-      <h3>Mission 4: which city sells the most?</h3>
-      <p>Change the query so it returns each city and its total amount, highest first.</p>
-      <details><summary>Hint 1</summary><p>You need one row per city, so keep <code>GROUP BY</code>. Which function adds up a column?</p></details>
-      <details><summary>Hint 2</summary><p><code>ORDER BY</code> sorts from lowest to highest unless you tell it otherwise.</p></details>
-    </div>
-  </div>
+      <p id="sql-status" class="result-text" role="status"></p>
   <div id="result" class="scroll" tabindex="0" role="region" aria-label="Query result" hidden>
     <table><thead id="result-head"></thead><tbody id="result-body"></tbody></table>
   </div>
-</section>
+    </div>
+  </div>
+</main>
+<main id="guide" data-view hidden>
+  <h1>What each AWS service does</h1>
+  <p class="lead">Seven services work together here, and each one has its own job.</p>
+  <div id="services"></div>
+</main>
 <footer>
   <p>This page is a simulation. The two Lambdas and the Glue step run the lab's real Python code, and DuckDB runs the SQL. No AWS service is involved. Not affiliated with or endorsed by Amazon Web Services.</p>
   <p><a href="https://github.com/pranaykumar247/aws-data-lab">Run the full lab on your laptop</a></p>

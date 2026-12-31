@@ -1,65 +1,104 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AWS data lab</title>
-<style>
-  body { font: 16px/1.5 system-ui; max-width: 900px; margin: 32px auto; padding: 0 16px; color: #1c2430; }
-  button { font: inherit; padding: 8px 16px; margin-right: 8px; cursor: pointer; }
-  ol { list-style: none; padding: 0; }
-  li { border: 1px solid #cfd6df; border-left: 6px solid #cfd6df; border-radius: 6px; padding: 12px 16px; margin: 12px 0; }
-  li.running { border-left-color: #b7791f; }
-  li.done { border-left-color: #1a7f37; }
-  li.failed { border-left-color: #b42318; }
-  .state { float: right; font-weight: 600; }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: #f4f6f8; padding: 8px; }
-</style>
-<h1>Watch one file travel through AWS</h1>
-<button data-kind="good">Send a good file</button>
-<button data-kind="bad">Send a bad file</button>
-<p id="run" aria-live="polite">No file sent yet.</p>
-<ol id="steps"></ol>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#pipeline">AWS data lab</a>
+  <nav aria-label="Views">
+    <a href="#pipeline">Pipeline</a>
+    <a href="#guide">AWS guide</a>
+    <a href="https://github.com/pranaykumar247/aws-data-lab#the-four-missions">Missions</a>
+  </nav>
+</header>
+<main id="pipeline" data-view>
+  <h1>Send a file. Follow it through AWS.</h1>
+  <div class="actions">
+    <button data-kind="good">Send a good file</button>
+    <button data-kind="bad" class="second">Send a bad file</button>
+    <button id="upload" class="second">Upload your own CSV</button>
+    <input type="file" id="own-file" accept=".csv,text/csv" hidden>
+  </div>
+  <p id="status" role="status">No file sent yet.</p>
+  <div id="map"><p>The map is loading.</p></div>
+  <section id="station" aria-labelledby="station-name">
+    <div>
+      <div class="title"><h2 id="station-name"></h2><span id="station-look" class="look"></span></div>
+      <p id="station-text"></p>
+      <h3 id="station-service"></h3>
+      <p id="station-purpose"></p>
+      <p><a id="station-guide" href="#guide"></a></p>
+    </div>
+    <div>
+      <h3>The data at this station</h3>
+      <pre id="station-data" tabindex="0"></pre>
+      <details id="station-definition"><summary>How this state is defined</summary>
+        <p id="station-type"></p>
+        <pre id="station-code"></pre>
+      </details>
+    </div>
+  </section>
+  <p class="own">Your own file needs the columns <code>order_id,order_date,city,item,amount</code>. It stays on your computer. <a id="sample" download="my-orders.csv">Download a sample to edit</a></p>
+</main>
+<main id="guide" data-view hidden>
+  <h1>What each AWS service does</h1>
+  <p class="lead">Seven services work together here, and each one has its own job.</p>
+  <div id="services"></div>
+</main>
+<script src="/pipeline.js"></script>
 <script>
-const STEPS = [
-  ["Upload", "S3", "A new file lands in the raw/ folder. S3 tells EventBridge about it."],
-  ["Rule", "EventBridge", "A rule watches for new files in raw/. When one matches, it calls a Lambda."],
-  ["StartPipeline", "Lambda", "A small function starts the pipeline and passes on the file's name."],
-  ["Validate", "Lambda", "A small function checks that the file has every column we need."],
-  ["IsValid", "Step Functions", "The pipeline chooses a path: clean the file, or reject it."],
-  ["Clean", "Glue", "A Python job removes duplicates and writes the result to curated/."],
-  ["TellTeamItWorked", "SNS", "The team hears that new data is ready to query in Athena."],
-  ["TellTeamItFailed", "SNS", "The team hears that the file was rejected."],
-];
-const list = document.getElementById("steps");
-STEPS.forEach(([name, service, text]) => {
-  const li = document.createElement("li");
-  li.id = name;
-  li.innerHTML = `<span class="state">waiting</span><strong>${service}: ${name}</strong><div>${text}</div>
-    <details><summary>See the data</summary><pre></pre></details>`;
-  list.append(li);
-});
-function paint(name, state, data) {
-  const li = document.getElementById(name);
-  li.className = state;
-  li.querySelector(".state").textContent = state || "waiting";
-  li.querySelector("pre").textContent = data || "Nothing yet";
+let rule;                                              // the EventBridge rule and its target
+let shown;                                             // the run that is on the map
+
+const ask = async address => (await fetch(address)).json();
+const read = text => { try { return JSON.parse(text); } catch { return text ?? ""; } };
+
+async function start() {
+  const setup = await ask("/setup");
+  rule = setup.rule;
+  drawMap(setup.workflow);
+  for (;;) {
+    await follow().catch(() => { $("status").textContent = "The lab is not answering. Is it still running?"; });
+    await wait(1000);
+  }
 }
-async function refresh() {
-  const r = await (await fetch("/run")).json();
-  if (!r.run) return;
-  document.getElementById("run").textContent = `File ${r.run}: ${r.status}`;
-  STEPS.forEach(([name]) => {
-    if (name === "Rule") return paint(name, "done", JSON.stringify(r.rule, null, 2));
-    if (name === "Upload" || name === "StartPipeline")
-      return paint(name, "done", r.steps.Validate && r.steps.Validate.input);
-    const s = r.steps[name];
-    const failed = name === "TellTeamItFailed" && s;
-    paint(name, s ? (failed ? "failed" : s.state) : "", s && (failed ? s.input : s.output || s.input));
-  });
+
+// Play the newest run on the map, one station at a time, as the lab reports it
+async function follow() {
+  let { run, status, steps } = await ask("/run");
+  if (!run || run === shown) return;
+  shown = run;
+  const again = async () => { await wait(400); ({ status, steps } = await ask("/run/" + run)); };
+  $("status").textContent = `${run}: RUNNING`;
+  newTrip();
+  while (!steps.Validate) await again();
+  const file = read(steps.Validate.input);
+  for (const [name, data] of [["Upload", file], ["Rule", rule], ["StartPipeline", file]]) {
+    await arrive(name);
+    leave("done", data);
+  }
+  for (let i = 0; ; i++) {
+    while (i >= Object.keys(steps).length && status === "RUNNING") await again();
+    const name = Object.keys(steps)[i];
+    if (!name) break;
+    await arrive(name);
+    while (steps[name].state === "running" && status === "RUNNING") await again();
+    if (name === "Clean") while (Object.keys(steps).length <= i + 1 && status === "RUNNING") await again();   // did the Catch run?
+    const { state, input, output } = steps[name];
+    const failed = ["TellTeamItFailed", "Rejected"].includes(name) || state === "running" || (name === "Clean" && steps.TellTeamItFailed);
+    leave(failed ? "failed" : "done", read(name === "TellTeamItFailed" ? input : output || input));
+  }
+  $("status").textContent = `${run}: ${status}`;
 }
-document.querySelectorAll("button").forEach(b =>
+
+document.querySelectorAll("button[data-kind]").forEach(b =>
   b.addEventListener("click", () => fetch(`/send/${b.dataset.kind}`, { method: "POST" })));
-setInterval(refresh, 1000);
-refresh();
+allowUpload((name, text) => fetch(`/upload/${encodeURIComponent(name)}`, { method: "POST", body: text }));
+start();
 </script>
+</body>
 </html>

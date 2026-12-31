@@ -34,6 +34,10 @@ def run_file(kind):
     cleaned = json.loads(browser_lab.clean(json.dumps(result)))["cleaned"]
     return "SUCCEEDED", json.loads(browser_lab.read_table(cleaned))
 
+def sample():
+    """Clean one good file, so there is something to query."""
+    run_file("good")
+
 def mission_1():
     before = set(files)
     files.pop("raw/mine.csv", None)

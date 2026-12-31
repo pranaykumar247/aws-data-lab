@@ -3,7 +3,7 @@ import json
 import zipfile
 from pathlib import Path
 from core.config import client, BUCKET, PIPELINE, REGION, ROLE
-from core.pipeline import definition, TRIGGER
+from core.pipeline import definition, RULE, TARGET, TRIGGER
 
 def deploy_lambda(name):
     lam = client("lambda")
@@ -39,11 +39,11 @@ def deploy():
     else:
         sfn.create_state_machine(name="orders-pipeline", definition=steps, roleArn=ROLE)
 
-    trigger = deploy_lambda("start_pipeline")
+    target = deploy_lambda(TARGET)
     events = client("events")
-    rule = events.put_rule(Name="new-raw-file", EventPattern=json.dumps(TRIGGER))["RuleArn"]
-    events.put_targets(Rule="new-raw-file", Targets=[{"Id": "start-pipeline", "Arn": trigger}])
-    client("lambda").add_permission(FunctionName="start_pipeline", StatementId="eventbridge",
+    rule = events.put_rule(Name=RULE, EventPattern=json.dumps(TRIGGER))["RuleArn"]
+    events.put_targets(Rule=RULE, Targets=[{"Id": "start-pipeline", "Arn": target}])
+    client("lambda").add_permission(FunctionName=TARGET, StatementId="eventbridge",
         Action="lambda:InvokeFunction", Principal="events.amazonaws.com", SourceArn=rule)
     s3.put_bucket_notification_configuration(Bucket=BUCKET, NotificationConfiguration={
         "EventBridgeConfiguration": {}})                   # S3 now tells EventBridge about every file

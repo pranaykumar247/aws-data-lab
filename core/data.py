@@ -1,6 +1,7 @@
 import csv
 import io
 import random
+import re
 import time
 from core.config import client, BUCKET
 
@@ -23,7 +24,12 @@ def make_orders(kind="good", rows=50):
     writer.writerow(row[:len(header)])                     # one duplicate, as in real life
     return out.getvalue()
 
-def send(kind="good"):
-    key = f"raw/{kind}-{time.time_ns()}.csv"
-    client("s3").put_object(Bucket=BUCKET, Key=key, Body=make_orders(kind).encode())
+def save(name, text):
+    """Put a file in raw/. The number makes every name new, because each run needs its own name."""
+    name = re.sub(r"[^A-Za-z0-9_-]+", "-", name.removesuffix(".csv"))[:40]
+    key = f"raw/{name}-{time.time_ns()}.csv"
+    client("s3").put_object(Bucket=BUCKET, Key=key, Body=text.encode())
     return key
+
+def send(kind="good"):
+    return save(kind, make_orders(kind))

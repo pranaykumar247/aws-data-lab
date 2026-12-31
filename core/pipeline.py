@@ -1,6 +1,8 @@
 from core.config import BUCKET, TOPIC
 
-# The EventBridge rule: react only when a new file lands in raw/
+# The EventBridge rule: when a new file lands in raw/, trigger the start_pipeline Lambda
+RULE = "new-raw-file"
+TARGET = "start_pipeline"
 TRIGGER = {
     "source": ["aws.s3"],
     "detail-type": ["Object Created"],

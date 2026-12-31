@@ -1,13 +1,13 @@
 // The Athena part: DuckDB runs SQL in the browser, on the files in curated/.
 const DUCKDB = "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.33.1-dev57.0/dist/";
-const COLUMNS = "{order_id: 'VARCHAR', order_date: 'VARCHAR', city: 'VARCHAR', item: 'VARCHAR', amount: 'DOUBLE'}";
+const COLUMNS = "{order_id: 'VARCHAR', order_date: 'VARCHAR', city: 'VARCHAR', item: 'VARCHAR', amount: 'VARCHAR'}";
 const ANSWER = "SELECT city, SUM(amount) FROM orders GROUP BY city";
 let database;                                                         // loaded only when someone runs a query
 
 function sqlSay(text, look = "") {
   const status = document.getElementById("sql-status");
   status.textContent = text;
-  status.className = look;
+  status.className = "result-text " + look;
 }
 
 async function loadDatabase() {
@@ -22,10 +22,13 @@ async function loadDatabase() {
   return { db, connection: await db.connect() };
 }
 
-// Like Athena, read every file in curated/ each time a query runs
+// Like Athena, read every file in curated/ each time a query runs. An amount that is not a number becomes NULL.
 async function openOrders(lab) {
   const names = JSON.parse(lab.get("list_files")()).filter(name => name.startsWith("curated/"));
-  if (!names.length) throw new Error("There are no clean files yet. Send a good file first.");
+  if (!names.length) {                                                // nothing to query yet, so clean one file first
+    lab.get("sample")();
+    return openOrders(lab);
+  }
   if (!database) {
     sqlSay("Loading the SQL engine. This happens once and can take a little while.");
     database = await loadDatabase();
@@ -33,7 +36,7 @@ async function openOrders(lab) {
   for (const name of names) await database.db.registerFileText(name, lab.get("read_text")(name));
   const list = names.map(name => `'${name}'`).join(", ");
   await database.connection.query(`CREATE OR REPLACE VIEW orders AS
-    SELECT * FROM read_csv([${list}], header = true, columns = ${COLUMNS})`);
+    SELECT * REPLACE (TRY_CAST(amount AS DOUBLE) AS amount) FROM read_csv([${list}], header = true, columns = ${COLUMNS})`);
   return names.length;
 }
 
@@ -72,7 +75,10 @@ function startSql(lab) {
       showResult(result);
       const hint = checking && await checkMission(result);
       if (hint) sqlSay(hint, "problem");
-      else if (checking) sqlSay("PASSED. Look at the city names again: are these totals really right?", "passed");
+      else if (checking) {
+        passed("4");
+        sqlSay("PASSED. Look at the city names again: are these totals really right?", "passed");
+      }
       else sqlSay(`${result.rows.length} ${result.rows.length === 1 ? "row" : "rows"}, from ${files} clean ${files === 1 ? "file" : "files"}.`);
     } catch (error) {
       document.getElementById("result").hidden = true;

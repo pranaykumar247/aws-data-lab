@@ -11,6 +11,7 @@ from contextlib import redirect_stdout
 from types import ModuleType
 
 TIME_LIMIT = 3                                # seconds, so an endless loop cannot freeze the page
+FUNCTIONS = "arn:aws:lambda:us-east-1:000000000000:function:"
 files = {}                                    # the pretend S3: file name -> bytes
 started = []                                  # the input of every pipeline run
 
@@ -30,8 +31,8 @@ boto3.client = lambda name: {"s3": PretendS3, "stepfunctions": PretendStepFuncti
 sys.modules["boto3"] = boto3
 
 from core.config import BUCKET, PIPELINE      # these are the real lab files
-from core.data import send
-from core.pipeline import TRIGGER
+from core.data import save, send
+from core.pipeline import definition, RULE, TARGET, TRIGGER
 from lambdas import start_pipeline, validate
 
 os.environ["PIPELINE"] = PIPELINE
@@ -39,6 +40,9 @@ os.environ["PIPELINE"] = PIPELINE
 def upload(kind):
     """Save a file, and return the event that S3 sends to EventBridge."""
     return new_file(send(kind))
+
+def upload_own(name, text):
+    return new_file(save(name, text))
 
 def new_file(key):
     return json.dumps({"source": "aws.s3", "detail-type": "Object Created",
@@ -51,7 +55,11 @@ def matches(pattern, value):
                for option in pattern)
 
 def rule(event):
-    return json.dumps({"rule": TRIGGER, "matched": matches(TRIGGER, json.loads(event))})
+    return json.dumps({"rule": RULE, "event pattern": TRIGGER, "target": FUNCTIONS + TARGET,
+                       "matched": matches(TRIGGER, json.loads(event))})
+
+def workflow():
+    return json.dumps(definition(FUNCTIONS + "validate"))
 
 def trigger(event):
     start_pipeline.handler(json.loads(event), None)
@@ -114,4 +122,5 @@ def read_text(key):
     return files[key].decode()
 
 def read_table(key):
-    return json.dumps(list(csv.reader(files[key].decode().splitlines())))
+    rows = csv.reader(files[key].decode().splitlines())
+    return json.dumps([row for row in rows if row])

@@ -2,11 +2,11 @@
 const MISSIONS = {
   1: {
     path: "practice/upload_mine.py",
-    title: "Mission 1: upload your own file",
+    title: "Upload your own file",
     text: "This code uploads a small text file to S3. Change it to upload your own orders as <code>raw/mine.csv</code>, then watch the pipeline start.",
     hints: ["What should <code>Key</code> be now? The rule only accepts files that start with <code>raw/</code>.",
       "The first line of your file must be <code>order_id,order_date,city,item,amount</code>. Use triple quotes for text with several lines, and <code>.encode()</code> to turn it into bytes."],
-    passed: "PASSED. Your file is moving through the pipeline at the top of the page.",
+    passed: "PASSED. Your file is in raw/ now.",
     code: `from core.config import client, BUCKET
 
 client("s3").put_object(Bucket=BUCKET, Key="notes/hello.txt", Body=b"hello")
@@ -14,7 +14,7 @@ client("s3").put_object(Bucket=BUCKET, Key="notes/hello.txt", Body=b"hello")
   },
   2: {
     path: "lambdas/validate.py",
-    title: "Mission 2: reject negative amounts",
+    title: "Reject negative amounts",
     text: "Some files have orders with a negative amount, and the lab accepts them today. Change this Lambda so it rejects any file with an amount below zero.",
     hints: ["Everything in a CSV is text, so <code>\"-100\"</code> must become a number before you compare it with zero.",
       "The bad file has no <code>amount</code> column. Add an <code>else:</code> to <code>if missing:</code>, so your check runs only when the column is there."],
@@ -22,11 +22,11 @@ client("s3").put_object(Bucket=BUCKET, Key="notes/hello.txt", Body=b"hello")
   },
   3: {
     path: "glue/clean_orders.py",
-    title: "Mission 3: make the city names consistent",
+    title: "Make the city names consistent",
     text: "Only Pune, Delhi, Bhubaneswar and Hyderabad should be left in the clean file. Change the Glue job so every city is written the same way.",
     hints: ["Look closely at the cities in a clean file. Capital letters are one problem. What is the other?",
       "Change <code>row[\"city\"]</code> just before the row is added to <code>clean</code>. Python has text methods for removing spaces and fixing capital letters."],
-    passed: "PASSED. Send a good file and look at the city names in curated/. Files cleaned earlier keep the old names.",
+    passed: "PASSED. Files cleaned earlier keep the old names.",
   },
 };
 
@@ -36,6 +36,23 @@ const memory = {
   set(name, value) { try { localStorage.setItem("lab-" + name, value); } catch { /* not saved */ } },
   remove(name) { try { localStorage.removeItem("lab-" + name); } catch { /* nothing to remove */ } },
 };
+
+function paintProgress() {
+  let done = 0;
+  document.querySelectorAll("#mission-list button").forEach(b => {
+    const pass = Boolean(memory.get("passed-" + b.dataset.mission));
+    b.classList.toggle("passed", pass);
+    b.querySelector(".look").textContent = pass ? "passed" : "";
+    done += pass;
+  });
+  $("progress").textContent = `${done} of 4`;
+}
+
+function passed(number) {
+  memory.set("passed-" + number, "yes");
+  paintProgress();
+}
+paintProgress();
 
 function loadScript(address) {
   return new Promise((done, fail) => {
@@ -76,6 +93,7 @@ function makeEditor(parent, changed) {
 async function startMissions(pyodide) {
   const solve = $("solve");
   const reset = $("reset");
+  const watch = $("watch");
   let current = "1";
 
   const codeSay = (text, look = "") => {
@@ -96,30 +114,21 @@ async function startMissions(pyodide) {
     else memory.set("code-" + current, text);
   });
 
-  const tabs = Object.keys(MISSIONS).map(number => {
-    const tab = document.createElement("button");
-    tab.addEventListener("click", () => open(number));
-    $("mission-tabs").append(tab);
-    return [number, tab];
-  });
-
-  function paintTabs() {
-    for (const [number, tab] of tabs) {
-      tab.textContent = `Mission ${number}` + (memory.get("passed-" + number) ? " (passed)" : "");
-      tab.setAttribute("aria-pressed", number === current);
-    }
-  }
-
   function open(number) {
+    const code = number in MISSIONS;                                  // mission 4 is about SQL, not Python
+    $("mission-code").hidden = !code;
+    $("mission-4").hidden = code;
+    document.querySelectorAll("#mission-list button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mission === number));
+    if (!code) return;
     current = number;
+    watch.hidden = true;
     const mission = MISSIONS[number];
     const saved = memory.get("code-" + number);
     editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: saved ?? mission.code } });
     $("file-name").textContent = mission.path;
-    $("mission-text").innerHTML = `<h3>${mission.title}</h3><p>${mission.text}</p>` +
+    $("mission-text").innerHTML = `<h2>${mission.title}</h2><p>${mission.text}</p>` +
       mission.hints.map((hint, i) => `<details><summary>Hint ${i + 1}</summary><p>${hint}</p></details>`).join("");
     codeSay(saved ? "This is your saved code. Deploy it to use it in the pipeline." : "");
-    paintTabs();
   }
 
   solve.addEventListener("click", async () => {
@@ -132,17 +141,22 @@ async function startMissions(pyodide) {
       if (hint) codeSay("NOT YET: " + hint, "problem");
       else {
         codeSay(MISSIONS[number].passed, "passed");
-        memory.set("passed-" + number, "yes");
-        paintTabs();
-        if (number === "1") {
-          $("pipeline-title").scrollIntoView({ behavior: "smooth" });
-          await send(() => python("new_file", "raw/mine.csv"));
-        }
+        passed(number);
+        watch.hidden = number !== current;
       }
     } catch (error) {
       codeSay(error.message, "problem");
     }
     solve.disabled = false;
+  });
+
+  watch.addEventListener("click", () => {                             // see the change work on the map
+    location.hash = "#pipeline";
+    send({
+      1: () => python("new_file", "raw/mine.csv"),
+      2: () => python("upload", "negative"),
+      3: () => python("upload", "good"),
+    }[current]);
   });
 
   reset.addEventListener("click", () => {
@@ -151,6 +165,12 @@ async function startMissions(pyodide) {
     codeSay("The original code is back. Deploy it to use it in the pipeline.");
   });
 
-  open("1");
+  document.querySelectorAll("#mission-list button").forEach(b => b.addEventListener("click", () => open(b.dataset.mission)));
+  open(location.hash === "#mission-4" ? "4" : "1");
+  addEventListener("hashchange", () => {
+    if (location.hash !== "#mission-4") return;
+    open("4");
+    scrollTo(0, 0);
+  });
   solve.disabled = reset.disabled = false;
 }
