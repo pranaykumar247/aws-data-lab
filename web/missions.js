@@ -39,7 +39,7 @@ const memory = {
 
 function paintProgress() {
   let done = 0;
-  document.querySelectorAll("#mission-list button").forEach(b => {
+  all("#mission-list button").forEach(b => {
     const pass = Boolean(memory.get("passed-" + b.dataset.mission));
     b.classList.toggle("passed", pass);
     b.querySelector(".look").textContent = pass ? "passed" : "";
@@ -118,7 +118,7 @@ async function startMissions(pyodide) {
     const code = number in MISSIONS;                                  // mission 4 is about SQL, not Python
     $("mission-code").hidden = !code;
     $("mission-4").hidden = code;
-    document.querySelectorAll("#mission-list button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mission === number));
+    all("#mission-list button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mission === number));
     if (!code) return;
     current = number;
     watch.hidden = true;
@@ -165,7 +165,7 @@ async function startMissions(pyodide) {
     codeSay("The original code is back. Deploy it to use it in the pipeline.");
   });
 
-  document.querySelectorAll("#mission-list button").forEach(b => b.addEventListener("click", () => open(b.dataset.mission)));
+  all("#mission-list button").forEach(b => b.addEventListener("click", () => open(b.dataset.mission)));
   open(location.hash === "#mission-4" ? "4" : "1");
   addEventListener("hashchange", () => {
     if (location.hash !== "#mission-4") return;

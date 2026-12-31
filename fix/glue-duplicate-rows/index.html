@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Made by web/build_pages.py. Change web/page.html or web/guides/ instead of this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS Glue Job Creates Duplicate Rows: How to Fix It | StackNeev</title>
+<meta name="description" content="Your Glue job runs again and the row count grows. See why reruns, append mode and job bookmarks cause duplicates, with code that is safe to repeat.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="StackNeev">
+<meta name="theme-color" content="#1b3bd9">
+<link rel="icon" href="/web/icon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://pipeline.stackneev.com/fix/glue-duplicate-rows/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Data Pipeline Lab by StackNeev">
+<meta property="og:title" content="AWS Glue Job Creates Duplicate Rows: How to Fix It">
+<meta property="og:description" content="Your Glue job runs again and the row count grows. See why reruns, append mode and job bookmarks cause duplicates, with code that is safe to repeat.">
+<meta property="og:url" content="https://pipeline.stackneev.com/fix/glue-duplicate-rows/">
+<meta property="og:image" content="https://pipeline.stackneev.com/web/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Data Pipeline Lab by StackNeev">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://stackneev.com/#organization", "name": "StackNeev", "url": "https://stackneev.com/", "logo": "https://pipeline.stackneev.com/web/icon.svg", "sameAs": ["https://www.instagram.com/stackneev/", "https://github.com/stackneev"]}, {"@type": "TechArticle", "headline": "An AWS Glue job creates duplicate rows", "description": "Your Glue job runs again and the row count grows. See why reruns, append mode and job bookmarks cause duplicates, with code that is safe to repeat.", "url": "https://pipeline.stackneev.com/fix/glue-duplicate-rows/", "mainEntityOfPage": "https://pipeline.stackneev.com/fix/glue-duplicate-rows/", "image": "https://pipeline.stackneev.com/web/preview.png", "datePublished": "2027-01-01", "dateModified": "2027-01-01", "inLanguage": "en", "author": {"@id": "https://stackneev.com/#organization"}, "publisher": {"@id": "https://stackneev.com/#organization"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Data Pipeline Lab", "item": "https://pipeline.stackneev.com/"}, {"@type": "ListItem", "position": 2, "name": "Fix it", "item": "https://pipeline.stackneev.com/fix/"}, {"@type": "ListItem", "position": 3, "name": "An AWS Glue job creates duplicate rows", "item": "https://pipeline.stackneev.com/fix/glue-duplicate-rows/"}]}]}</script>
+<link rel="preload" href="/web/vendor/sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/web/style.css?v=14">
+<script src="/web/theme.js?v=14"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/web/logo.svg" alt="" width="36" height="36"><span><strong>StackNeev</strong> Data Pipeline Lab</span></a>
+  <nav aria-label="Views">
+    <a href="/">Pipeline</a>
+    <a href="/fix/" aria-current="page">Fix it</a>
+    <a href="/workflows/">Workflows</a>
+    <a href="/glue/">Glue</a>
+    <a href="/athena/">Athena</a>
+    <a href="/missions/">Missions <span id="progress"></span></a>
+    <a href="/guide/">AWS guide</a>
+  </nav>
+  <button id="theme">Dark mode</button>
+</header>
+<main class="guide">
+<p class="path"><a href="/fix/">Fix it</a> / An AWS Glue job creates duplicate rows</p>
+<h1>An AWS Glue job creates duplicate rows</h1>
+<p class="lead">The job succeeds every time, but the row count grows with each run. Usually the job adds a new file on every run and leaves the old one in place, so the same rows are counted again.</p>
+<div class="actions"><a class="go" href="/fix/#problem-2">Try this problem in your browser</a></div>
+
+<h2>Find out which kind of duplicate you have</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Kinds of duplicates"><table class="words">
+  <thead><tr><th>What you see</th><th>Likely cause</th></tr></thead>
+  <tbody>
+    <tr><td>51 rows, then 102, then 153</td><td>Each run adds a full copy. The output is not replaced.</td></tr>
+    <tr><td>Only some rows appear twice</td><td>The input already has duplicates, or someone sent the same file twice.</td></tr>
+    <tr><td>Old files are loaded again</td><td>The job bookmark is not working.</td></tr>
+  </tbody>
+</table></div>
+<p>In Athena, this query shows which files hold the same order:</p>
+<pre>SELECT order_id, COUNT(*) AS copies, array_agg("$path") AS files
+FROM orders
+GROUP BY order_id
+HAVING COUNT(*) &gt; 1</pre>
+
+<h2>Cause 1: every run writes a new file</h2>
+<p>This job gives its output a random name, so nothing is ever replaced:</p>
+<pre>name = f"report/{uuid.uuid4()}.csv"
+s3.put_object(Bucket=BUCKET, Key=name, Body=orders)</pre>
+<p>Use the same name for the same data. The new file then replaces the old one:</p>
+<pre>name = "report/orders.csv"
+s3.put_object(Bucket=BUCKET, Key=name, Body=orders)</pre>
+<p>If each day has its own data, put the date of the data in the name, such as <code>report/2026-01-01.csv</code>. Don't use the time of the run.</p>
+
+<h2>Cause 2: a Spark job in append mode</h2>
+<p><code>mode("append")</code> adds files on every run. To replace only the dates that are in today's data, use overwrite with dynamic partitions:</p>
+<pre>spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
+orders.write.mode("overwrite").partitionBy("order_date") \
+    .parquet("s3://campus-orders/by_date/")</pre>
+<p>Be careful: without the first line, overwrite deletes everything in the folder, including the other dates. Never overwrite the folder that the same job reads from.</p>
+
+<h2>Cause 3: the job bookmark doesn't remember</h2>
+<p>A bookmark helps a Glue Spark job skip files that it has already loaded. It fails to do that when:</p>
+<ul>
+  <li><code>job.init()</code> is missing at the start, or <code>job.commit()</code> is missing at the end.</li>
+  <li>A source has no <code>transformation_ctx</code>, or two sources share the same one.</li>
+  <li>Two runs overlap. Set the job's maximum concurrency to 1.</li>
+  <li>The file changed after the last run, so Glue treats it as new.</li>
+  <li>The job reads with a plain Spark DataFrame. Bookmarks need a DynamicFrame.</li>
+</ul>
+
+<h2>Cause 4: the input has duplicates</h2>
+<p>Remove them by the column that makes a row unique:</p>
+<pre>orders = orders.dropDuplicates(["order_id"])</pre>
+<p>This only cleans the rows of the current run. It can't see rows that an earlier run already wrote.</p>
+
+<h2>How to prevent it</h2>
+<p>Make the job <strong>idempotent</strong>, which means that running it twice gives the same result as running it once. Test it: run the job three times on the same input and count the rows after each run. The number should not change.</p>
+
+<h2>Read more</h2>
+<ul>
+  <li><a href="https://repost.aws/knowledge-center/glue-reprocess-data-job-bookmarks-enabled">AWS: a Glue job reads old data again with bookmarks turned on</a></li>
+  <li><a href="/glue/">Seven common Glue jobs, with their code</a></li>
+  <li>Next problem: <a href="/fix/hive-bad-data/">Athena fails with HIVE_BAD_DATA</a></li>
+</ul>
+</main>
+<footer>
+  <p class="line">Real pipelines break. Learn to fix them.</p>
+  <p><a href="https://www.instagram.com/stackneev/">Instagram</a> <a href="https://github.com/stackneev">GitHub</a> <a href="https://github.com/stackneev/data-pipeline-lab">Run the full lab on your laptop</a></p>
+  <p>The examples use the names from the lab, so change them to your own. Not affiliated with or endorsed by Amazon Web Services.</p>
+</footer>
+</body>
+</html>

@@ -1,6 +1,10 @@
 // What the web page and the laptop page (core/viewer.html) share:
 // the pipeline map, the panel that explains a station, the guide to each service, and the CSV upload.
-const $ = id => document.getElementById(id);
+// Only the open view is in the page. The others wait offstage, so each address shows Google just its own words.
+const offstage = document.createDocumentFragment();
+document.querySelectorAll("template[data-views]").forEach(box => { offstage.append(document.adoptNode(box.content)); box.remove(); });
+const $ = id => document.getElementById(id) ?? offstage.getElementById(id);
+const all = selector => [...document.querySelectorAll(selector), ...offstage.querySelectorAll(selector)];
 const HOME = new URL(".", document.currentScript.src).href;        // the web folder, wherever the page itself is
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");      // this person asked for less movement
@@ -54,24 +58,49 @@ const SERVICES = [
 const REPO = "https://github.com/stackneev/data-pipeline-lab/blob/master/";
 const aboutId = service => "about-" + service.replace(" ", "-");
 
-// ---------- the views: #pipeline, #missions and #guide ----------
+// ---------- the views. On the website each one has its own address, such as /glue/ ----------
+
+const TITLE = document.title;
 
 function openView() {
   const target = $(location.hash.slice(1));
-  const view = target?.closest("[data-view]") ?? document.querySelector("[data-view]");
-  document.querySelectorAll("[data-view]").forEach(other => { other.hidden = other !== view; });
+  const views = all("[data-view]");
+  const view = target?.closest("[data-view]") ?? views.find(({ dataset }) => dataset.path === location.pathname)
+    ?? views.find(({ id }) => id === "pipeline");
+  const { path, title } = view.dataset;
+  if (path && path !== location.pathname) {                 // an old link, such as /#glue, moves to the real address
+    history.replaceState(null, "", path + (target && target !== view ? location.hash : ""));
+  }
+  document.title = title ?? TITLE;
+  const shown = document.querySelector("[data-view]");
+  if (shown !== view) {
+    shown.replaceWith(view);
+    offstage.append(shown);
+  }
+  view.hidden = false;
   document.querySelectorAll("nav a").forEach(link => {
-    if (link.hash === "#" + view.id) link.setAttribute("aria-current", "page");
+    if (path ? link.pathname === path : link.hash === "#" + view.id) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   if (target && target !== view) target.scrollIntoView();
   else scrollTo(0, 0);
 }
 addEventListener("hashchange", openView);
+addEventListener("popstate", openView);
+addEventListener("click", event => {                       // change the view without loading the page and Python again
+  const link = event.target.closest?.("a[href]");
+  if (!link || link.origin !== location.origin || link.hash || link.target || link.download) return;
+  if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!all("[data-view]").some(({ dataset }) => dataset.path === link.pathname)) return;
+  event.preventDefault();
+  if (link.pathname !== location.pathname || location.hash) history.pushState(null, "", link.pathname);
+  openView();
+});
 
 // ---------- the guide to each service ----------
 
 SERVICES.forEach(([name, short, purpose, here, file]) => {
+  if ($(aboutId(name))) return;                            // the website already has the cards in its page
   const card = document.createElement("article");
   card.id = aboutId(name);
   card.innerHTML = `<h2>${name}</h2><p class="short">${short}</p>
@@ -203,13 +232,13 @@ const LOOKS = { done: "done", failed: "failed", running: "working" };
 function paint() {
   const looks = Object.fromEntries(trip.map(({ name, look }) => [name, look]));
   const used = trip.slice(1).map(({ name }, i) => `${trip[i].name}>${name}`);
-  document.querySelectorAll("#map .node").forEach(node => {
+  all("#map .node").forEach(node => {
     const { state } = node.dataset;
     node.setAttribute("class", `node ${looks[state] ?? ""}`);
     node.setAttribute("aria-pressed", state === selected);
     node.setAttribute("aria-label", `${state}, ${LOOKS[looks[state]] ?? "not visited yet"}`);
   });
-  document.querySelectorAll("#map .edge").forEach(edge => {
+  all("#map .edge").forEach(edge => {
     if (edge.classList.toggle("used", used.includes(edge.dataset.edge))) edge.parentNode.append(edge);     // on top where lines share a track
   });
   const spot = spots[trip.at(-1)?.name];
@@ -219,7 +248,7 @@ function paint() {
 }
 
 function ride(from, to) {                                  // move the file along the line between two stations
-  const path = document.querySelector(`#map [data-edge="${from}>${to}"] path`);
+  const path = all(`#map [data-edge="${from}>${to}"] path`)[0];
   if (!path || calm.matches) return wait(400);
   const length = path.getTotalLength(), time = 500 + length;
   return new Promise(done => {

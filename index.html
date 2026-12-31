@@ -1,50 +1,58 @@
 <!doctype html>
+<!-- Made by web/build_pages.py. Change web/page.html or web/guides/ instead of this file. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Data Pipeline Lab by StackNeev</title>
-<meta name="description" content="Send a file and watch how AWS services check, clean and deliver it. Runs in your browser.">
-<link rel="icon" href="web/icon.svg" type="image/svg+xml">
+<title>Data Pipeline Lab: Learn AWS Data Engineering | StackNeev</title>
+<meta name="description" content="Send a file through S3, EventBridge, Lambda, Step Functions, Glue and Athena, and see each step. Free, in your browser, with no AWS account.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="StackNeev">
+<meta name="theme-color" content="#1b3bd9">
+<link rel="icon" href="/web/icon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://pipeline.stackneev.com/">
-<meta property="og:title" content="Data Pipeline Lab by StackNeev">
-<meta property="og:description" content="Send a file through a real AWS data pipeline, then fix it when it breaks. Free, in your browser.">
-<meta property="og:image" content="https://pipeline.stackneev.com/web/preview.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Data Pipeline Lab by StackNeev">
+<meta property="og:title" content="Data Pipeline Lab: Learn AWS Data Engineering">
+<meta property="og:description" content="Send a file through S3, EventBridge, Lambda, Step Functions, Glue and Athena, and see each step. Free, in your browser, with no AWS account.">
 <meta property="og:url" content="https://pipeline.stackneev.com/">
+<meta property="og:image" content="https://pipeline.stackneev.com/web/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Data Pipeline Lab by StackNeev">
 <meta name="twitter:card" content="summary_large_image">
-<!-- Fetch these early: the fonts and the map first, then Python, which is large -->
-<link rel="preload" href="web/vendor/sora.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="web/workflow.json" as="fetch" crossorigin>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://stackneev.com/#organization", "name": "StackNeev", "url": "https://stackneev.com/", "logo": "https://pipeline.stackneev.com/web/icon.svg", "sameAs": ["https://www.instagram.com/stackneev/", "https://github.com/stackneev"]}, {"@type": ["WebApplication", "LearningResource"], "name": "Data Pipeline Lab: Learn AWS Data Engineering", "url": "https://pipeline.stackneev.com/", "description": "Send a file through S3, EventBridge, Lambda, Step Functions, Glue and Athena, and see each step. Free, in your browser, with no AWS account.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "learningResourceType": "Interactive lab", "educationalLevel": "Beginner", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@id": "https://stackneev.com/#organization"}}, {"@type": "WebSite", "name": "Data Pipeline Lab by StackNeev", "alternateName": "Data Pipeline Lab", "url": "https://pipeline.stackneev.com/", "publisher": {"@id": "https://stackneev.com/#organization"}}]}</script>
+<link rel="preload" href="/web/vendor/sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/web/workflow.json" as="fetch" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.mjs" fetchpriority="low">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.asm.mjs" fetchpriority="low">
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/pyodide@314.0.8/python_stdlib.zip" as="fetch" crossorigin fetchpriority="low">
-<!-- Raise the v number below when you change these files, so browsers fetch the new ones -->
-<link rel="stylesheet" href="web/style.css?v=13">
-<script src="web/theme.js?v=13"></script>
-<script src="web/pipeline.js?v=13" defer></script>
-<script src="web/sql.js?v=13" defer></script>
-<script src="web/missions.js?v=13" defer></script>
-<script src="web/broken.js?v=13" defer></script>
-<script src="web/workflows.js?v=13" defer></script>
-<script src="web/glue.js?v=13" defer></script>
-<script src="web/athena.js?v=13" defer></script>
-<script src="web/app.js?v=13" defer></script>
+<link rel="stylesheet" href="/web/style.css?v=14">
+<script src="/web/theme.js?v=14"></script>
+<script src="/web/pipeline.js?v=14" defer></script>
+<script src="/web/sql.js?v=14" defer></script>
+<script src="/web/missions.js?v=14" defer></script>
+<script src="/web/broken.js?v=14" defer></script>
+<script src="/web/workflows.js?v=14" defer></script>
+<script src="/web/glue.js?v=14" defer></script>
+<script src="/web/athena.js?v=14" defer></script>
+<script src="/web/app.js?v=14" defer></script>
 </head>
 <body>
 <header>
-  <a class="brand" href="#pipeline"><img src="web/logo.svg" alt="" width="36" height="36"><span><strong>StackNeev</strong> Data Pipeline Lab</span></a>
+  <a class="brand" href="/"><img src="/web/logo.svg" alt="" width="36" height="36"><span><strong>StackNeev</strong> Data Pipeline Lab</span></a>
   <nav aria-label="Views">
-    <a href="#pipeline">Pipeline</a>
-    <a href="#fix">Fix it</a>
-    <a href="#workflows">Workflows</a>
-    <a href="#glue">Glue</a>
-    <a href="#athena">Athena</a>
-    <a href="#missions">Missions <span id="progress"></span></a>
-    <a href="#guide">AWS guide</a>
+    <a href="/" aria-current="page">Pipeline</a>
+    <a href="/fix/">Fix it</a>
+    <a href="/workflows/">Workflows</a>
+    <a href="/glue/">Glue</a>
+    <a href="/athena/">Athena</a>
+    <a href="/missions/">Missions <span id="progress"></span></a>
+    <a href="/guide/">AWS guide</a>
   </nav>
   <button id="theme">Dark mode</button>
 </header>
-<main id="pipeline" data-view>
+<main id="pipeline" data-view data-path="/" data-title="Data Pipeline Lab: Learn AWS Data Engineering | StackNeev">
   <h1>Send a file. Follow it through AWS.</h1>
   <div class="actions">
     <button data-kind="good">Send a good file</button>
@@ -60,7 +68,7 @@
       <p id="station-text"></p>
       <h3 id="station-service"></h3>
       <p id="station-purpose"></p>
-      <p><a id="station-guide" href="#guide"></a></p>
+      <p><a id="station-guide" href="/guide/"></a></p>
     </div>
     <div>
       <h3>The data at this station</h3>
@@ -94,7 +102,8 @@
   </section>
   <p class="own">Your own file needs the columns <code>order_id,order_date,city,item,amount</code>. It stays in this browser and is not sent anywhere. <a id="sample" download="my-orders.csv">Download a sample to edit</a></p>
 </main>
-<main id="fix" data-view hidden>
+<template data-views>
+<main id="fix" data-view data-path="/fix/" data-title="Fix a Broken AWS Data Pipeline: Practice Problems | StackNeev">
   <h1>Fix the broken pipeline</h1>
   <p class="lead">Three problems that real teams ask about. Run the code, find the orange block, and make it work again.</p>
   <div class="mission">
@@ -121,8 +130,17 @@
       <div id="fix-why" hidden></div>
     </div>
   </div>
+  <section class="topic">
+    <h2>Fixing this in your own AWS account?</h2>
+    <p class="lead">Each guide shows how to find the cause, the code that fixes it, and how to stop it from happening again.</p>
+    <div class="cards">
+      <article><h3><a href="/fix/lambda-not-triggered/">An S3 upload does not trigger Lambda</a></h3><p>Check the bucket, the EventBridge rule and the permission, in that order.</p></article>
+      <article><h3><a href="/fix/glue-duplicate-rows/">A Glue job creates duplicate rows</a></h3><p>Make a job safe to run again, and find out why a bookmark read old files twice.</p></article>
+      <article><h3><a href="/fix/hive-bad-data/">Athena fails with HIVE_BAD_DATA</a></h3><p>Find the value that does not fit the column, and choose the right way to handle it.</p></article>
+    </div>
+  </section>
 </main>
-<main id="workflows" data-view hidden>
+<main id="workflows" data-view data-path="/workflows/" data-title="AWS Step Functions Examples You Can Run | StackNeev">
   <h1>Seven ways to build a workflow</h1>
   <p class="lead">Each pattern has a real Step Functions definition, and the page simulates the run. Run it, then make it fail and see what changes.</p>
   <div class="mission">
@@ -168,8 +186,21 @@
     </table></div>
     <p>The pipeline in this lab must be Standard, because it waits for a Glue job to finish.</p>
   </section>
+  <section class="topic">
+    <h2>Which pattern do you need?</h2>
+    <p class="lead">A Step Functions workflow is written in Amazon States Language, which is JSON. These are the patterns that data pipelines use most.</p>
+    <div class="cards">
+      <article><h3>Sequence</h3><p>Run steps one after another. Each state names the next one in <code>Next</code>, and the last one has <code>End</code>.</p></article>
+      <article><h3>Choice</h3><p>Send good files and bad files down different paths. It works like an if statement on the data.</p></article>
+      <article><h3>Retry</h3><p>Try a failed task again after a wait. <code>IntervalSeconds</code>, <code>MaxAttempts</code> and <code>BackoffRate</code> control how long and how often.</p></article>
+      <article><h3>Catch</h3><p>Move to another state when a task still fails, for example to send a message with the error.</p></article>
+      <article><h3>Parallel</h3><p>Run different pieces of work at the same time, then continue when all of them are finished.</p></article>
+      <article><h3>Map</h3><p>Run the same steps for every item in a list. <code>MaxConcurrency</code> limits how many run at once.</p></article>
+      <article><h3>Wait for approval</h3><p>Pause until a person or another system answers. The task ends in <code>.waitForTaskToken</code>.</p></article>
+    </div>
+  </section>
 </main>
-<main id="glue" data-view hidden>
+<main id="glue" data-view data-path="/glue/" data-title="AWS Glue Examples: 7 Common Jobs with Code | StackNeev">
   <h1>Seven jobs for Glue</h1>
   <p class="lead">See what each job changes, and the code that does it. The examples are for reading, and they don't run on this page.</p>
   <div class="mission">
@@ -202,8 +233,21 @@
     </table></div>
     <p>This lab checks files with Lambda and cleans them with a Glue Python job, because the files are small.</p>
   </section>
+  <section class="topic">
+    <h2>What teams use AWS Glue for</h2>
+    <p class="lead">Glue runs Python and Spark code on files, usually between the raw folder and the tables that people query.</p>
+    <div class="cards">
+      <article><h3>Remove duplicates</h3><p>Keep one row for each order when the same file arrives twice.</p></article>
+      <article><h3>Join two datasets</h3><p>Add customer names to orders, and keep the orders that have no customer.</p></article>
+      <article><h3>Change CSV to Parquet</h3><p>Store each column separately, so Athena reads less data and costs less.</p></article>
+      <article><h3>Split into partitions</h3><p>Write one folder for each date, so a query opens only the days it needs.</p></article>
+      <article><h3>Load only new files</h3><p>Let a job bookmark remember which files are already done.</p></article>
+      <article><h3>Find the columns</h3><p>Let a crawler read the files and create the table in the Data Catalog.</p></article>
+      <article><h3>Check data quality</h3><p>Test the rows with rules before anyone sees them in a report.</p></article>
+    </div>
+  </section>
 </main>
-<main id="athena" data-view hidden>
+<main id="athena" data-view data-path="/athena/" data-title="Athena SQL Practice Questions in Your Browser | StackNeev">
   <h1>Ask your files a question</h1>
   <p class="lead">Six SQL questions on the clean files from your pipeline. DuckDB runs them here in place of Athena.</p>
   <div class="mission">
@@ -250,7 +294,7 @@
     </div>
   </section>
 </main>
-<main id="missions" data-view hidden>
+<main id="missions" data-view data-path="/missions/" data-title="AWS Data Engineering Practice: 4 Missions | StackNeev">
   <h1>Change the code behind the pipeline</h1>
   <p class="lead">Solve four missions, then watch your own code work on the map. Your progress is saved in this browser.</p>
   <div class="mission">
@@ -289,15 +333,44 @@ GROUP BY city</textarea>
       <div id="result" class="scroll" tabindex="0" role="region" aria-label="Query result" hidden>
         <table><thead id="result-head"></thead><tbody id="result-body"></tbody></table>
       </div>
-      <p>Want more? <a href="#athena">Try six more questions</a>.</p>
+      <p>Want more? <a href="/athena/">Try six more questions</a>.</p>
     </div>
   </div>
 </main>
-<main id="guide" data-view hidden>
+<main id="guide" data-view data-path="/guide/" data-title="S3, Lambda, Glue and Athena Explained Simply | StackNeev">
   <h1>What each AWS service does</h1>
   <p class="lead">Seven services work together here, and each one has its own job.</p>
-  <div id="services"></div>
+  <div id="services">
+    <article id="about-S3"><h2>S3</h2><p class="short">Stores files</p>
+      <h3>What it is for</h3><p>S3 keeps files of any kind and size. Files live in a bucket, and each file has a name called a key. S3 has no real folders: <code>raw/</code> is just the start of a file's key. Data teams often keep all their files in S3 because it is cheap and most AWS services can read from it.</p>
+      <h3>What it does here</h3><p>The bucket is <code>campus-orders</code>. Files arrive in <code>raw/</code> and are never changed. Clean copies go to <code>curated/</code>. If a cleaning step has a bug, you can fix it and run it again, because the original is still there.</p>
+      <p class="code">See it in <a href="https://github.com/stackneev/data-pipeline-lab/blob/master/core/data.py">core/data.py</a></p></article>
+    <article id="about-EventBridge"><h2>EventBridge</h2><p class="short">Notices an event and triggers something</p>
+      <h3>What it is for</h3><p>EventBridge connects services that don't know about each other. You write a rule with two parts. The <strong>event pattern</strong> says which events you care about. The <strong>target</strong> says what to trigger when an event matches. One rule can have several targets.</p>
+      <h3>What it does here</h3><p>S3 sends an event for every new file. The rule <code>new-raw-file</code> matches only files in <code>raw/</code>, and its target is the <code>start_pipeline</code> Lambda. Without that filter, the clean file written to <code>curated/</code> would start the pipeline again.</p>
+      <p class="code">See it in <a href="https://github.com/stackneev/data-pipeline-lab/blob/master/core/pipeline.py">core/pipeline.py</a></p></article>
+    <article id="about-Lambda"><h2>Lambda</h2><p class="short">Runs a small piece of code</p>
+      <h3>What it is for</h3><p>Lambda runs a function when something calls it. You don't manage a server, and you pay only while the code runs. It suits short jobs, because one run can last 15 minutes at most.</p>
+      <h3>What it does here</h3><p>There are two functions. <code>start_pipeline</code> reads the file's name from the event and starts the workflow. <code>validate</code> opens the file and returns <code>valid</code> as true or false, with a list of problems.</p>
+      <p class="code">See it in <a href="https://github.com/stackneev/data-pipeline-lab/blob/master/lambdas/validate.py">lambdas/validate.py</a></p></article>
+    <article id="about-Step-Functions"><h2>Step Functions</h2><p class="short">Runs the steps in the right order</p>
+      <h3>What it is for</h3><p>Step Functions is the manager of a workflow. Each step is called a state. It starts each state, passes the result to the next one, chooses a path, and decides what happens after an error. It also keeps a history of every run, so you can see where a file stopped.</p>
+      <h3>What it does here</h3><p>The workflow is <code>orders-pipeline</code>. It runs Validate, picks a path at IsValid, waits for the Glue job, and then sends the right message. The map is made from its real definition.</p>
+      <p class="code">See it in <a href="https://github.com/stackneev/data-pipeline-lab/blob/master/core/pipeline.py">core/pipeline.py</a></p></article>
+    <article id="about-Glue"><h2>Glue</h2><p class="short">Cleans and reshapes data</p>
+      <h3>What it is for</h3><p>Glue runs data jobs written in Python or Spark, and can handle files that are too large or slow for Lambda. Glue also has a Data Catalog, which stores the name, columns and location of each table.</p>
+      <h3>What it does here</h3><p>The job <code>clean-orders</code> reads one raw file, removes repeated orders, and writes the result to <code>curated/</code>. The catalog has a table called <code>orders</code> that points at that folder.</p>
+      <p class="code">See it in <a href="https://github.com/stackneev/data-pipeline-lab/blob/master/glue/clean_orders.py">glue/clean_orders.py</a></p></article>
+    <article id="about-SNS"><h2>SNS</h2><p class="short">Sends a message to everyone who subscribed</p>
+      <h3>What it is for</h3><p>SNS has topics. You publish a message once to a topic, and every subscriber gets a copy. A subscriber can be an email address, a phone number, a queue or another service.</p>
+      <h3>What it does here</h3><p>The topic is <code>orders-news</code>. The workflow publishes “Loaded” when a file is ready, or “Rejected” with the reason. In the laptop lab, the subscriber is a queue called <code>team-inbox</code>.</p>
+      <p class="code">See it in <a href="https://github.com/stackneev/data-pipeline-lab/blob/master/core/deploy.py">core/deploy.py</a></p></article>
+    <article id="about-Athena"><h2>Athena</h2><p class="short">Runs SQL on files</p>
+      <h3>What it is for</h3><p>Athena lets you query files in S3 with SQL, without loading them into a database first. It reads the table's columns and location from the Glue Data Catalog. You usually pay for the amount of data each query reads.</p>
+      <h3>What it does here</h3><p>You use it in mission 4, to find which city sells the most. It is not a step in the workflow, because a person runs the query when they have a question.</p>
+      <p class="code">See it in <a href="https://github.com/stackneev/data-pipeline-lab/blob/master/lessons/4-athena.md">lessons/4-athena.md</a></p></article></div>
 </main>
+</template>
 <footer>
   <p class="line">Real pipelines break. Learn to fix them.</p>
   <p><a href="https://www.instagram.com/stackneev/">Instagram</a> <a href="https://github.com/stackneev">GitHub</a> <a href="https://github.com/stackneev/data-pipeline-lab">Run the full lab on your laptop</a></p>

@@ -1,0 +1,65 @@
+<h1>Lambda is not triggered by an S3 upload</h1>
+<p class="lead">A file reached S3, no error appeared, and your Lambda function never ran. Most often the event was never sent, the rule didn't match it, or EventBridge wasn't allowed to call the function. Check them in that order.</p>
+<div class="actions"><a class="go" href="/fix/#problem-1">Try this problem in your browser</a></div>
+
+<h2>How the event should travel</h2>
+<p>S3 sends an event to EventBridge. A rule compares the event with its pattern. When they match, EventBridge calls the target, which is your Lambda function. A mistake at any of these points stops everything after it, and S3 still shows the upload as successful.</p>
+
+<h2>1. Check that the bucket sends events to EventBridge</h2>
+<p>You must turn this on for each bucket. In the S3 console, open the bucket and choose <strong>Properties</strong>. Under <strong>Event notifications</strong>, find <strong>Amazon EventBridge</strong> and set it to <strong>On</strong>. You can also check from the command line:</p>
+<pre>aws s3api get-bucket-notification-configuration --bucket campus-orders</pre>
+<p>The answer should contain <code>EventBridgeConfiguration</code>. If it doesn't, the rule never receives an event. After you turn it on, wait a few minutes before you test.</p>
+
+<h2>2. Compare the rule with the file's name</h2>
+<p>S3 names are case sensitive. This rule waits for files in <code>Raw/</code>, but the files arrive in <code>raw/</code>, so it never matches:</p>
+<pre>{
+  "source": ["aws.s3"],
+  "detail-type": ["Object Created"],
+  "detail": {
+    "bucket": { "name": ["campus-orders"] },
+    "object": { "key": [{ "prefix": "Raw/" }] }
+  }
+}</pre>
+<p>The fix is one letter: <code>"prefix": "raw/"</code>. Look for these mistakes too:</p>
+<ul>
+  <li>A slash at the start, such as <code>/raw/</code>. S3 keys normally don't begin with a slash.</li>
+  <li>The wrong bucket name, for example the test bucket in the live rule.</li>
+  <li>A rule in a different AWS Region from the bucket.</li>
+  <li>A rule that is disabled.</li>
+</ul>
+<p>You can test a pattern without uploading a file. Save the pattern and a sample event as two files, then run:</p>
+<pre>aws events test-event-pattern --event-pattern file://rule.json --event file://event.json</pre>
+
+<h2>3. Check that EventBridge may call the function</h2>
+<p>If the rule matches and Lambda still doesn't run, look at the function's permissions:</p>
+<pre>aws lambda get-policy --function-name start_pipeline</pre>
+<p>The policy must allow <code>lambda:InvokeFunction</code> for <code>events.amazonaws.com</code>. The console adds this for you, but the command line, an SDK or CloudFormation doesn't. To add it:</p>
+<pre>aws lambda add-permission --function-name start_pipeline \
+  --statement-id allow-new-raw-file --action lambda:InvokeFunction \
+  --principal events.amazonaws.com \
+  --source-arn arn:aws:events:us-east-1:123456789012:rule/new-raw-file</pre>
+
+<h2>Which part failed? Ask CloudWatch</h2>
+<p>Open the rule's <strong>Monitoring</strong> tab, or look in the <code>AWS/Events</code> metrics.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="What the metrics mean"><table class="words">
+  <thead><tr><th>What you see</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>No <code>TriggeredRules</code></td><td>The event never arrived, or the pattern doesn't match. Go back to steps 1 and 2.</td></tr>
+    <tr><td><code>FailedInvocations</code> goes up</td><td>The rule matched, but EventBridge could not call the function. Go to step 3.</td></tr>
+    <tr><td><code>Invocations</code> goes up</td><td>EventBridge called the function. Read the function's own logs next.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>How to prevent it</h2>
+<ul>
+  <li>After you create a rule, upload one small test file and check that the function ran.</li>
+  <li>Set an alarm that tells you when no file was processed on a day that should have one. A rule that never matches doesn't report an error.</li>
+  <li>Don't remove the prefix to make the rule match. If your pipeline writes to the same bucket, its own files would start it again and again.</li>
+</ul>
+
+<h2>Read more</h2>
+<ul>
+  <li><a href="https://repost.aws/knowledge-center/eventbridge-lambda-not-triggered">AWS: a Lambda function is not invoked by an EventBridge rule</a></li>
+  <li><a href="/guide/#about-EventBridge">What EventBridge does in a pipeline</a></li>
+  <li>Next problem: <a href="/fix/glue-duplicate-rows/">a Glue job creates duplicate rows</a></li>
+</ul>

@@ -103,7 +103,7 @@ async function follow() {
   $("status").textContent = `${run}: ${status}`;
 }
 
-document.querySelectorAll("button[data-kind]").forEach(b =>
+all("button[data-kind]").forEach(b =>
   b.addEventListener("click", () => fetch(`/send/${b.dataset.kind}`, { method: "POST" })));
 allowUpload((name, text) => fetch(`/upload/${encodeURIComponent(name)}`, { method: "POST", body: text }));
 start();

@@ -100,7 +100,7 @@ function startAthena(lab) {
   const query = $("ask-query");
   let current = 0;
 
-  const mark = () => document.querySelectorAll("#ask-list button").forEach((button, i) => {
+  const mark = () => all("#ask-list button").forEach((button, i) => {
     const done = Boolean(memory.get("asked-" + (i + 1)));
     button.setAttribute("aria-pressed", i === current);
     button.classList.toggle("passed", done);

@@ -48,9 +48,9 @@ async function runSql(sql) {
 }
 
 function showResult({ header, rows }, prefix) {
-  document.getElementById(prefix + "result-head").replaceChildren(line(header, "th"));
-  document.getElementById(prefix + "result-body").replaceChildren(...rows.map(row => line(row, "td")));
-  document.getElementById(prefix + "result").hidden = false;
+  $(prefix + "result-head").replaceChildren(line(header, "th"));
+  $(prefix + "result-body").replaceChildren(...rows.map(row => line(row, "td")));
+  $(prefix + "result").hidden = false;
 }
 
 // The same idea as mission_4 in core/checks.py: compare the result, not the query
@@ -64,7 +64,7 @@ async function checkMission({ rows }) {
 
 // One place to write SQL: a query box, two buttons and a result. The ids of its parts begin with the prefix.
 function sqlBox(lab, prefix, { check, praise, ran = () => {} }) {
-  const part = name => document.getElementById(prefix + name);
+  const part = name => $(prefix + name);
   const query = part("query");
   const buttons = [part("run-sql"), part("check-sql")];
   const say = (text, look = "") => {

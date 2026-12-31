@@ -4,7 +4,7 @@ const LAB_FILES = ["core/config.py", "core/data.py", "core/pipeline.py",
 const NOT_LOADED = "The lab could not load. Check your internet connection and reload the page.";
 const SHOWN = 200;                                                    // rows of a file to show on the page
 
-const buttons = document.querySelectorAll("button[data-kind], #upload");
+const buttons = all("button[data-kind], #upload");
 let lab;                                                              // the Python side, once loaded
 
 function say(text, link, place) {                                     // the line under the buttons, with an optional next step
@@ -88,7 +88,7 @@ function compare(key) {
   $("curated-empty").hidden = !missing;
   $("curated-table").hidden = $("curated-note").hidden = missing;
   if (!missing) showTable("curated", cleaned);
-  const repeated = document.querySelector("#raw-body .repeated");       // show the row that cleaning removes
+  const repeated = all("#raw-body .repeated")[0];       // show the row that cleaning removes
   $("raw-table").scrollTop = $("curated-table").scrollTop = repeated ? repeated.offsetTop - 200 : 0;
 }
 
@@ -167,7 +167,7 @@ async function send(upload) {
 }
 
 $("files").addEventListener("change", event => compare(event.target.value));
-document.querySelectorAll("button[data-kind]").forEach(b =>
+all("button[data-kind]").forEach(b =>
   b.addEventListener("click", () => send(() => python("upload", b.dataset.kind))));
 allowUpload((name, text) => send(() => python("upload_own", name, text)));
 

@@ -1,7 +1,7 @@
 // Fix the broken pipeline: three real problems, each with the code that causes it.
 const BROKEN = {
   1: {
-    path: "broken/lambda_never_ran.py",
+    path: "broken/lambda_never_ran.py", page: "/fix/lambda-not-triggered/",
     title: "Lambda never ran",
     story: "A new orders file reached S3 an hour ago. There is no error anywhere, but the pipeline did not start. Find out why, and fix the rule.",
     hints: ["Compare the rule with the file's name, one letter at a time.", "S3 names are case sensitive, so <code>Raw/</code> and <code>raw/</code> are two different folders."],
@@ -9,7 +9,7 @@ const BROKEN = {
     prevent: "After you create a rule, send one test file and check that Lambda ran.",
   },
   2: {
-    path: "broken/rows_keep_growing.py",
+    path: "broken/rows_keep_growing.py", page: "/fix/glue-duplicate-rows/",
     title: "Rows keep growing",
     story: "The shop has 51 orders. After the report job ran three times, the report has 153. Nobody added any orders. Make the job safe to run again.",
     hints: ["Look at the name of the file that the job writes. What happens to the old file when the job runs again?", "If the job always writes to the same name, the new file replaces the old one."],
@@ -17,7 +17,7 @@ const BROKEN = {
     prevent: "Make jobs idempotent: running one twice should give the same result as running it once.",
   },
   3: {
-    path: "broken/bad_amounts.py",
+    path: "broken/bad_amounts.py", page: "/fix/hive-bad-data/",
     title: "One word broke the query",
     story: "The Glue job finished without an error, but every query on the table now fails. Make the job write only rows that Athena can read.",
     hints: ["Two of the five orders have no real amount. Find a way to test each amount before the row is added to <code>clean</code>.", "<code>float(row[\"amount\"])</code> raises a <code>ValueError</code> when the text is not a number. Use <code>try</code> and <code>except</code>."],
@@ -57,7 +57,7 @@ function startBroken(pyodide) {
   };
 
   function mark() {
-    document.querySelectorAll("#fix-list button").forEach(b => {
+    all("#fix-list button").forEach(b => {
       const fixed = Boolean(memory.get("fixed-" + b.dataset.fix));
       b.setAttribute("aria-pressed", b.dataset.fix === current);
       b.classList.toggle("passed", fixed);
@@ -96,9 +96,9 @@ function startBroken(pyodide) {
       const hint = attempt(editor.state.doc.toString());
       if (hint) tell("STILL BROKEN: " + hint, "problem");
       else {
-        const { why, prevent } = BROKEN[current];
+        const { why, prevent, page } = BROKEN[current];
         tell("FIXED. The pipeline works again.", "passed");
-        $("fix-why").innerHTML = `<h3>What went wrong</h3><p>${why}</p><h3>How to prevent it</h3><p>${prevent}</p>`;
+        $("fix-why").innerHTML = `<h3>What went wrong</h3><p>${why}</p><h3>How to prevent it</h3><p>${prevent} <a href="${page}">Read the full guide</a></p>`;
         memory.set("fixed-" + current, "yes");
         mark();
       }
@@ -116,7 +116,13 @@ function startBroken(pyodide) {
     tell("The broken code is back.");
   });
 
-  document.querySelectorAll("#fix-list button").forEach(b => b.addEventListener("click", () => open(b.dataset.fix)));
-  open("1");
+  all("#fix-list button").forEach(b => b.addEventListener("click", () => open(b.dataset.fix)));
+  const openLinked = () => {                                          // the guides link to /fix/#problem-2
+    const [, number] = location.hash.match(/^#problem-([123])$/) ?? [];
+    if (number) open(number);
+    return number;
+  };
+  addEventListener("hashchange", openLinked);
+  if (!openLinked()) open("1");
   run.disabled = reset.disabled = false;
 }

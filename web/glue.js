@@ -121,5 +121,5 @@ menu($("glue-list"), Object.keys(GLUE_CASES), name => {
   $("glue-after").replaceChildren(sampleTable(after));
   $("glue-code").textContent = code;
   $("glue-know").textContent = know;
-  document.querySelectorAll("#glue-list button").forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
+  all("#glue-list button").forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
 });

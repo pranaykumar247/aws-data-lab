@@ -249,7 +249,7 @@ function openPattern(name) {
   $("flow-answer").hidden = $("flow-end").hidden = true;
   $("flow-play").disabled = false;
   $("flow-history").replaceChildren();
-  document.querySelectorAll("#flow-list button").forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
+  all("#flow-list button").forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
   drawFlow();
 }
 

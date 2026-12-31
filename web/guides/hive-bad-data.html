@@ -1,0 +1,64 @@
+<h1>Athena fails with HIVE_BAD_DATA</h1>
+<p class="lead">Athena found a value that doesn't fit the type of its column, such as text in a number column. One bad value can stop the whole query, even when every other row is fine.</p>
+<div class="actions"><a class="go" href="/fix/#problem-3">Try this problem in your browser</a></div>
+
+<h2>What the message tells you</h2>
+<pre>HIVE_BAD_DATA: Error parsing field value 'not given' for field 4</pre>
+<p>The words in quotes are the bad value. Fields are counted from 0, so field 4 is the fifth column. In <code>order_id, order_date, city, item, amount</code>, that is <code>amount</code>.</p>
+
+<h2>Find the bad rows</h2>
+<p>Create a second table on the same folder, with every column as a string. Nothing can fail then:</p>
+<pre>CREATE EXTERNAL TABLE orders_text (
+  order_id string, order_date string, city string, item string, amount string
+)
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.OpenCSVSerde'
+LOCATION 's3://campus-orders/curated/'
+TBLPROPERTIES ('skip.header.line.count' = '1')</pre>
+<p>Now ask for the amounts that are not numbers. <code>"$path"</code> shows the file that each row came from:</p>
+<pre>SELECT "$path", order_id, amount
+FROM orders_text
+WHERE TRY_CAST(amount AS double) IS NULL</pre>
+
+<h2>Common causes</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Common causes"><table class="words">
+  <thead><tr><th>The value</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>not given</code>, <code>N/A</code></td><td>Remove or correct the row before you write the file.</td></tr>
+    <tr><td>Empty</td><td>The CSV reader above can't turn empty text into a number. Clean the file, or keep the column as a string.</td></tr>
+    <tr><td><code>amount</code></td><td>Athena is reading the header. Add <code>skip.header.line.count</code>.</td></tr>
+    <tr><td>A city or an item</td><td>The columns moved, often because of a comma inside a value. Put quotes around the values, and use a reader that understands quotes.</td></tr>
+    <tr><td><code>49612833315</code></td><td>The number is too large for <code>int</code>. Use <code>bigint</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Fix 1: clean the data in the Glue job</h2>
+<p>This is the best fix when you own the job, because everyone who reads the table gets correct data:</p>
+<pre>clean = []
+for row in rows:
+    try:
+        float(row["amount"])
+    except ValueError:
+        continue          # in a real job, save this row in another folder
+    clean.append(row)</pre>
+<p>Don't replace a missing amount with 0. The query would work, but averages would be wrong and nobody would notice.</p>
+
+<h2>Fix 2: convert the values in the query</h2>
+<p>Use this when you can't change the files. Keep the column as a string and convert it when you read it. <code>TRY_CAST</code> gives NULL when a value is not a number, and <code>SUM</code> skips NULL:</p>
+<pre>SELECT city, SUM(TRY_CAST(amount AS double)) AS total
+FROM orders_text
+GROUP BY city</pre>
+<p>Plain <code>CAST</code> would stop the query again.</p>
+
+<h2>How to prevent it</h2>
+<ul>
+  <li>Check values before you write them, and keep the bad rows so someone can correct them.</li>
+  <li>Count the rejected rows in each run. A sudden jump means that the source changed.</li>
+  <li>Write Parquet instead of CSV when you can, because each file then stores its column types.</li>
+</ul>
+
+<h2>Read more</h2>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/athena/latest/ug/csv-serde.html">AWS: how Athena reads CSV files with quotes</a></li>
+  <li><a href="/athena/">Six Athena SQL questions to practise</a></li>
+  <li>Next problem: <a href="/fix/lambda-not-triggered/">Lambda is not triggered by an S3 upload</a></li>
+</ul>

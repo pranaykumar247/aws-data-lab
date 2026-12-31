@@ -1,0 +1,307 @@
+<header>
+  <a class="brand" href="/"><img src="/web/logo.svg" alt="" width="36" height="36"><span><strong>StackNeev</strong> Data Pipeline Lab</span></a>
+  <nav aria-label="Views">
+    <a href="/">Pipeline</a>
+    <a href="/fix/">Fix it</a>
+    <a href="/workflows/">Workflows</a>
+    <a href="/glue/">Glue</a>
+    <a href="/athena/">Athena</a>
+    <a href="/missions/">Missions <span id="progress"></span></a>
+    <a href="/guide/">AWS guide</a>
+  </nav>
+  <button id="theme">Dark mode</button>
+</header>
+<main id="pipeline" data-view>
+  <h1>Send a file. Follow it through AWS.</h1>
+  <div class="actions">
+    <button data-kind="good">Send a good file</button>
+    <button data-kind="bad" class="second">Send a bad file</button>
+    <button id="upload" class="second">Upload your own CSV</button>
+    <input type="file" id="own-file" accept=".csv,text/csv" hidden>
+  </div>
+  <p id="status" role="status">Send a good file first.</p>
+  <div id="map" class="blueprint"><p>The map is loading.</p></div>
+  <section id="station" aria-labelledby="station-name">
+    <div>
+      <div class="title"><h2 id="station-name"></h2><span id="station-look" class="look"></span></div>
+      <p id="station-text"></p>
+      <h3 id="station-service"></h3>
+      <p id="station-purpose"></p>
+      <p><a id="station-guide" href="/guide/"></a></p>
+    </div>
+    <div>
+      <h3>The data at this station</h3>
+      <pre id="station-data" tabindex="0"></pre>
+      <details id="station-definition"><summary>How this state is defined</summary>
+        <p id="station-type"></p>
+        <pre id="station-code"></pre>
+      </details>
+    </div>
+  </section>
+  <section id="compare" aria-labelledby="compare-title" hidden>
+    <div class="title"><h2 id="compare-title">Before and after</h2>
+      <label>File <select id="files"></select></label></div>
+    <div class="two">
+      <div>
+        <h3>raw/</h3>
+        <p id="raw-note"></p>
+        <div id="raw-table" class="scroll" tabindex="0" role="region" aria-label="The file before cleaning">
+          <table><thead id="raw-head"></thead><tbody id="raw-body"></tbody></table>
+        </div>
+      </div>
+      <div>
+        <h3>curated/</h3>
+        <p id="curated-note"></p>
+        <p id="curated-empty">No clean copy yet. One appears here only when the Clean step works.</p>
+        <div id="curated-table" class="scroll" tabindex="0" role="region" aria-label="The file after cleaning">
+          <table><thead id="curated-head"></thead><tbody id="curated-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="own">Your own file needs the columns <code>order_id,order_date,city,item,amount</code>. It stays in this browser and is not sent anywhere. <a id="sample" download="my-orders.csv">Download a sample to edit</a></p>
+</main>
+<main id="fix" data-view>
+  <h1>Fix the broken pipeline</h1>
+  <p class="lead">Three problems that real teams ask about. Run the code, find the orange block, and make it work again.</p>
+  <div class="mission">
+    <ol id="fix-list" class="stops">
+      <li><button data-fix="1" aria-pressed="true"><strong>EventBridge</strong><span class="look"></span><span class="goal">Lambda never ran</span></button></li>
+      <li><button data-fix="2" aria-pressed="false"><strong>Glue</strong><span class="look"></span><span class="goal">Rows keep growing</span></button></li>
+      <li><button data-fix="3" aria-pressed="false"><strong>Athena</strong><span class="look"></span><span class="goal">One word broke the query</span></button></li>
+    </ol>
+    <div class="panel">
+      <h2 id="fix-title"></h2>
+      <p id="fix-story">The editor is loading.</p>
+      <div class="blueprint">
+        <ol id="blocks" aria-label="What happened"></ol>
+        <p id="fix-error" class="error-tag" hidden></p>
+      </div>
+      <div id="fix-hints"></div>
+      <p id="fix-file" class="file-name"></p>
+      <div id="fix-editor"></div>
+      <div class="actions">
+        <button id="fix-run" disabled>Run my fix</button>
+        <button id="fix-reset" class="second" disabled>Start again</button>
+      </div>
+      <p id="fix-status" class="result-text" role="status"></p>
+      <div id="fix-why" hidden></div>
+    </div>
+  </div>
+  <section class="topic">
+    <h2>Fixing this in your own AWS account?</h2>
+    <p class="lead">Each guide shows how to find the cause, the code that fixes it, and how to stop it from happening again.</p>
+    <div class="cards">
+      <article><h3><a href="/fix/lambda-not-triggered/">An S3 upload does not trigger Lambda</a></h3><p>Check the bucket, the EventBridge rule and the permission, in that order.</p></article>
+      <article><h3><a href="/fix/glue-duplicate-rows/">A Glue job creates duplicate rows</a></h3><p>Make a job safe to run again, and find out why a bookmark read old files twice.</p></article>
+      <article><h3><a href="/fix/hive-bad-data/">Athena fails with HIVE_BAD_DATA</a></h3><p>Find the value that does not fit the column, and choose the right way to handle it.</p></article>
+    </div>
+  </section>
+</main>
+<main id="workflows" data-view>
+  <h1>Seven ways to build a workflow</h1>
+  <p class="lead">Each pattern has a real Step Functions definition, and the page simulates the run. Run it, then make it fail and see what changes.</p>
+  <div class="mission">
+    <ul id="flow-list" class="menu" aria-label="Patterns"></ul>
+    <div class="panel">
+      <h2 id="flow-name"></h2>
+      <p id="flow-when"></p>
+      <div class="actions">
+        <button id="flow-play">Run the workflow</button>
+        <label class="switch"><input type="checkbox" id="flow-fail"> <span id="flow-fail-text"></span></label>
+      </div>
+      <div class="flow">
+        <div class="blueprint">
+          <div id="flow-map"></div>
+          <div id="flow-answer" hidden>
+            <p>Order a7 costs 250,000 rupees. Approve it?</p>
+            <div class="actions"><button id="flow-yes">Approve</button><button id="flow-no">Reject</button></div>
+          </div>
+          <p id="flow-end" class="error-tag" role="status" hidden></p>
+        </div>
+        <div>
+          <h3>History of this run</h3>
+          <ol id="flow-history"></ol>
+        </div>
+      </div>
+      <h3>One common mistake</h3>
+      <p id="flow-mistake"></p>
+      <details><summary>See the definition</summary><pre id="flow-code" tabindex="0"></pre></details>
+    </div>
+  </div>
+  <section class="topic">
+    <h2>Standard or Express?</h2>
+    <p class="lead">You choose the type when you create a workflow, and you can't change it later.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Standard and Express workflows"><table class="words">
+      <thead><tr><th></th><th>Standard</th><th>Express</th></tr></thead>
+      <tbody>
+        <tr><td>Longest run</td><td>One year</td><td>Five minutes</td></tr>
+        <tr><td>You pay for</td><td>Each step that runs</td><td>Number of runs, their time and memory</td></tr>
+        <tr><td>Can wait for a Glue job or a person</td><td>Yes</td><td>No</td></tr>
+        <tr><td>How often a run happens</td><td>Exactly once</td><td>At least once if asynchronous, so a run can repeat</td></tr>
+        <tr><td>Good for</td><td>Data pipelines, approvals</td><td>Many short runs, such as handling clicks from an app</td></tr>
+      </tbody>
+    </table></div>
+    <p>The pipeline in this lab must be Standard, because it waits for a Glue job to finish.</p>
+  </section>
+  <section class="topic">
+    <h2>Which pattern do you need?</h2>
+    <p class="lead">A Step Functions workflow is written in Amazon States Language, which is JSON. These are the patterns that data pipelines use most.</p>
+    <div class="cards">
+      <article><h3>Sequence</h3><p>Run steps one after another. Each state names the next one in <code>Next</code>, and the last one has <code>End</code>.</p></article>
+      <article><h3>Choice</h3><p>Send good files and bad files down different paths. It works like an if statement on the data.</p></article>
+      <article><h3>Retry</h3><p>Try a failed task again after a wait. <code>IntervalSeconds</code>, <code>MaxAttempts</code> and <code>BackoffRate</code> control how long and how often.</p></article>
+      <article><h3>Catch</h3><p>Move to another state when a task still fails, for example to send a message with the error.</p></article>
+      <article><h3>Parallel</h3><p>Run different pieces of work at the same time, then continue when all of them are finished.</p></article>
+      <article><h3>Map</h3><p>Run the same steps for every item in a list. <code>MaxConcurrency</code> limits how many run at once.</p></article>
+      <article><h3>Wait for approval</h3><p>Pause until a person or another system answers. The task ends in <code>.waitForTaskToken</code>.</p></article>
+    </div>
+  </section>
+</main>
+<main id="glue" data-view>
+  <h1>Seven jobs for Glue</h1>
+  <p class="lead">See what each job changes, and the code that does it. The examples are for reading, and they don't run on this page.</p>
+  <div class="mission">
+    <ul id="glue-list" class="menu" aria-label="Glue use cases"></ul>
+    <div class="panel">
+      <h2 id="glue-name"></h2>
+      <p id="glue-when"></p>
+      <div class="two">
+        <div><h3>Before</h3><div id="glue-before"></div></div>
+        <div><h3>After</h3><div id="glue-after"></div></div>
+      </div>
+      <h3>The code</h3>
+      <pre id="glue-code" tabindex="0"></pre>
+      <h3>Good to know</h3>
+      <p id="glue-know"></p>
+    </div>
+  </div>
+  <section class="topic">
+    <h2>Lambda, Glue Python or Glue Spark?</h2>
+    <p class="lead">Start with the smallest one that can finish the work.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Lambda, Glue Python and Glue Spark"><table class="words">
+      <thead><tr><th></th><th>Lambda</th><th>Glue Python</th><th>Glue Spark</th></tr></thead>
+      <tbody>
+        <tr><td>Data size</td><td>Small files</td><td>Fits on one computer</td><td>Too large for one computer</td></tr>
+        <tr><td>Memory</td><td>Up to 10 GB</td><td>1 GB or 16 GB</td><td>16 GB or more on each of several computers</td></tr>
+        <tr><td>Time</td><td>15 minutes at most</td><td>Can run for hours</td><td>Can run for hours</td></tr>
+        <tr><td>Cost</td><td>Lowest for short work</td><td>Low</td><td>Highest, because several computers run together</td></tr>
+        <tr><td>Example</td><td>Check one file</td><td>Clean a daily file</td><td>Join a year of orders</td></tr>
+      </tbody>
+    </table></div>
+    <p>This lab checks files with Lambda and cleans them with a Glue Python job, because the files are small.</p>
+  </section>
+  <section class="topic">
+    <h2>What teams use AWS Glue for</h2>
+    <p class="lead">Glue runs Python and Spark code on files, usually between the raw folder and the tables that people query.</p>
+    <div class="cards">
+      <article><h3>Remove duplicates</h3><p>Keep one row for each order when the same file arrives twice.</p></article>
+      <article><h3>Join two datasets</h3><p>Add customer names to orders, and keep the orders that have no customer.</p></article>
+      <article><h3>Change CSV to Parquet</h3><p>Store each column separately, so Athena reads less data and costs less.</p></article>
+      <article><h3>Split into partitions</h3><p>Write one folder for each date, so a query opens only the days it needs.</p></article>
+      <article><h3>Load only new files</h3><p>Let a job bookmark remember which files are already done.</p></article>
+      <article><h3>Find the columns</h3><p>Let a crawler read the files and create the table in the Data Catalog.</p></article>
+      <article><h3>Check data quality</h3><p>Test the rows with rules before anyone sees them in a report.</p></article>
+    </div>
+  </section>
+</main>
+<main id="athena" data-view>
+  <h1>Ask your files a question</h1>
+  <p class="lead">Six SQL questions on the clean files from your pipeline. DuckDB runs them here in place of Athena.</p>
+  <div class="mission">
+    <ol id="ask-list" class="stops"></ol>
+    <div class="panel">
+      <h2 id="ask-title"></h2>
+      <p id="ask-goal"></p>
+      <details><summary>Hint</summary><p id="ask-hint"></p></details>
+      <p id="ask-tables"></p>
+      <label for="ask-query">Your query</label>
+      <textarea id="ask-query" rows="7" spellcheck="false" autocapitalize="off"></textarea>
+      <div class="actions">
+        <button id="ask-run-sql" disabled>Run the query</button>
+        <button id="ask-check-sql" class="second" disabled>Check my answer</button>
+      </div>
+      <p id="ask-sql-status" class="result-text" role="status"></p>
+      <p id="ask-read"></p>
+      <div id="ask-result" class="scroll" tabindex="0" role="region" aria-label="Query result" hidden>
+        <table><thead id="ask-result-head"></thead><tbody id="ask-result-body"></tbody></table>
+      </div>
+    </div>
+  </div>
+  <section class="topic">
+    <h2>Why the file format changes the bill</h2>
+    <p class="lead">Athena charges for the data it reads, not for the rows it returns. This example has one year of orders, 1 TB as CSV, with five columns of the same size.</p>
+    <div class="cost">
+      <label>Columns in the query <select id="cost-columns"><option value="1">1 of 5</option><option value="2" selected>2 of 5</option><option value="5">All 5</option></select></label>
+      <label>Days in the query <select id="cost-days"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="365">The whole year</option></select></label>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Cost of one query"><table class="words bars">
+      <thead><tr><th>Files</th><th>Data read</th><th>Cost</th><th></th></tr></thead>
+      <tbody id="cost-body"></tbody>
+    </table></div>
+    <p>The sums use $5 for each TB, as in the examples on the <a href="https://aws.amazon.com/athena/pricing/">Athena pricing page</a>, and Parquet files a third of the size of the CSV files. Real prices and sizes vary.</p>
+  </section>
+  <section class="topic">
+    <h2>What to know about Athena</h2>
+    <div class="cards">
+      <article><h3>How the parts work together</h3><p>S3 keeps the files. The Glue Data Catalog keeps the table's columns and the folder it points at. Athena reads the catalog first, then the files. If you delete the table, the files stay.</p></article>
+      <article><h3>Partitions</h3><p>A partition is a folder for one value, such as <code>order_date=2026-01-01/</code>. A query with <code>WHERE order_date = '2026-01-01'</code> reads only that folder. New folders must be added to the catalog, or Athena doesn't see them.</p></article>
+      <article><h3>Views and saved tables</h3><p>A view saves the query, and runs it again each time you use it. <code>CREATE TABLE AS SELECT</code> saves the result as new files. Use it when many people need the same slow query.</p></article>
+      <article><h3>Common mistakes</h3><p><code>SELECT *</code> reads every column. <code>LIMIT 10</code> often doesn't lower the cost of a large query. Thousands of tiny files make a query slow. A number column with text in it can stop the query.</p></article>
+      <article><h3>Athena, Redshift or a database?</h3><p>Use Athena for questions now and then on files in S3. Use Redshift when many people run heavy reports all day. Use a normal database, such as PostgreSQL, when an app reads and changes single rows.</p></article>
+    </div>
+  </section>
+</main>
+<main id="missions" data-view>
+  <h1>Change the code behind the pipeline</h1>
+  <p class="lead">Solve four missions, then watch your own code work on the map. Your progress is saved in this browser.</p>
+  <div class="mission">
+    <ol id="mission-list" class="stops">
+      <li><button data-mission="1" aria-pressed="true"><strong>S3</strong><span class="look"></span><span class="goal">Upload your own file</span></button></li>
+      <li><button data-mission="2" aria-pressed="false"><strong>Lambda</strong><span class="look"></span><span class="goal">Reject negative amounts</span></button></li>
+      <li><button data-mission="3" aria-pressed="false"><strong>Glue</strong><span class="look"></span><span class="goal">Fix the city names</span></button></li>
+      <li><button data-mission="4" aria-pressed="false"><strong>Athena</strong><span class="look"></span><span class="goal">Find the top city</span></button></li>
+    </ol>
+    <div id="mission-code" class="panel">
+      <div id="mission-text"></div>
+      <p id="file-name" class="file-name"></p>
+      <div id="editor"></div>
+      <div class="actions">
+        <button id="solve" disabled>Deploy and check</button>
+        <button id="reset" class="second" disabled>Start again</button>
+      </div>
+      <p id="code-status" class="result-text" role="status">The editor is loading.</p>
+      <button id="watch" class="go" hidden>Watch it on the map</button>
+    </div>
+    <div id="mission-4" class="panel" hidden>
+      <h2>Find which city sells the most</h2>
+      <p>Change the query so it returns each city and its total amount, highest first.</p>
+      <details><summary>Hint 1</summary><p>You need one row per city, so keep <code>GROUP BY</code>. Which function adds up a column?</p></details>
+      <details><summary>Hint 2</summary><p><code>ORDER BY</code> sorts from lowest to highest unless you tell it otherwise.</p></details>
+      <p>Athena runs SQL directly on the files in <code>curated/</code>. The table is called <code>orders</code>, and its columns are order_id, order_date, city, item and amount.</p>
+      <label for="query">Your query</label>
+      <textarea id="query" rows="6" spellcheck="false" autocapitalize="off">SELECT city, COUNT(*) AS orders
+FROM orders
+GROUP BY city</textarea>
+      <div class="actions">
+        <button id="run-sql" disabled>Run the query</button>
+        <button id="check-sql" class="second" disabled>Check mission 4</button>
+      </div>
+      <p id="sql-status" class="result-text" role="status"></p>
+      <div id="result" class="scroll" tabindex="0" role="region" aria-label="Query result" hidden>
+        <table><thead id="result-head"></thead><tbody id="result-body"></tbody></table>
+      </div>
+      <p>Want more? <a href="/athena/">Try six more questions</a>.</p>
+    </div>
+  </div>
+</main>
+<main id="guide" data-view>
+  <h1>What each AWS service does</h1>
+  <p class="lead">Seven services work together here, and each one has its own job.</p>
+  <div id="services"><!-- SERVICES --></div>
+</main>
+<footer>
+  <p class="line">Real pipelines break. Learn to fix them.</p>
+  <p><a href="https://www.instagram.com/stackneev/">Instagram</a> <a href="https://github.com/stackneev">GitHub</a> <a href="https://github.com/stackneev/data-pipeline-lab">Run the full lab on your laptop</a></p>
+  <p>This page is a simulation. The two Lambdas and the Glue step run the lab's real Python code, and DuckDB runs the SQL. No AWS service is involved. Not affiliated with or endorsed by Amazon Web Services.</p>
+</footer>
