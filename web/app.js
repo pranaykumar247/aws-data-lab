@@ -48,30 +48,43 @@ async function step(name, work, endState = "done") {
 
 // ---------- the trigger, then the same path as core/pipeline.py ----------
 
-const python = (name, input) => JSON.parse(lab.get(name)(typeof input === "string" ? input : JSON.stringify(input)));
+function python(name, ...inputs) {
+  const texts = inputs.map(input => typeof input === "string" ? input : JSON.stringify(input));
+  const { result, error } = JSON.parse(lab.get("call")(lab.get(name), ...texts));
+  if (error) throw new Error(error);
+  return result;
+}
+
+const skipTheRest = () => STEPS.forEach(([name]) => { if (!$(name).className) paint(name, "skipped"); });
 
 async function reject(event, reason) {
   await step("TellTeamItFailed", () => `Rejected ${event.key}: ${JSON.stringify(reason)}`, "failed");
-  for (const [name] of STEPS) if (!$(name).className) paint(name, "skipped");
+  skipTheRest();
   say(`${event.key} was rejected. Open the red step to see why.`);
 }
 
-async function run(kind) {
+async function run(upload) {
   STEPS.forEach(([name]) => paint(name, ""));
   say("Your file is moving through the pipeline.");
-  let event = await step("Upload", () => python("upload", kind));
+  let event = await step("Upload", upload);
   showFiles(event.detail.object.key);
   const { matched } = await step("Rule", () => python("rule", event));
   if (!matched) return say("No rule matched this file, so nothing started.");
   event = await step("StartPipeline", () => python("trigger", event));
-  event = await step("Validate", () => python("check", event));
+  try {
+    event = await step("Validate", () => python("check", event));
+  } catch (error) {
+    paint("Validate", "failed", error.message);
+    skipTheRest();
+    return say("Validate crashed, so the run stopped. This step has no Catch, so the team was not told.");
+  }
   await step("IsValid", () => event.valid ? "valid is true, so the next step is Clean" : "valid is false, so the file is rejected");
   if (!event.valid) return reject(event, event.problems);
   try {
     event = await step("Clean", () => python("clean", event));
   } catch (error) {
-    paint("Clean", "failed", String(error));
-    return reject(event, "the cleaning job crashed");
+    paint("Clean", "failed", error.message);
+    return reject(event, error.message);
   }
   showFiles(event.cleaned);
   await step("TellTeamItWorked", () => `Loaded ${event.key}`);
@@ -109,7 +122,7 @@ function line(cells, tag) {
 }
 
 function showTable(name) {
-  const [header, ...rows] = JSON.parse(lab.get("read_table")(name));
+  const [header = [], ...rows] = JSON.parse(lab.get("read_table")(name));
   const seen = new Set();
   let repeated = 0;
   $("table-head").replaceChildren(line(header, "th"));
@@ -119,8 +132,8 @@ function showTable(name) {
     seen.add(row[0]);
     return tr;
   }));
-  const notes = [`${rows.length} orders`];
-  if (repeated) notes.push(`${repeated} repeated order, highlighted in the last row`);
+  const notes = [`${rows.length} ${rows.length === 1 ? "order" : "orders"}`];
+  if (repeated) notes.push(`${repeated} repeated ${repeated === 1 ? "order" : "orders"}, highlighted below`);
   if (!header.includes("amount")) notes.push("the amount column is missing");
   $("table-name").textContent = name;
   $("table-note").textContent = notes.join(", ");
@@ -138,24 +151,28 @@ async function start() {
     pyodide.FS.mkdirTree("/lab/" + to.split("/").slice(0, -1).join("/"));
     pyodide.FS.writeFile("/lab/" + to, await answer.text());
   };
-  await Promise.all([load("browser_lab.py", "browser_lab.py"), ...LAB_FILES.map(f => load("../" + f, f))]);
-  pyodide.runPython("import os, sys; os.chdir('/lab'); sys.path.insert(0, '/lab')");
-  lab = pyodide.runPython("import browser_lab; vars(browser_lab)");
+  await Promise.all([load("browser_lab.py", "browser_lab.py"), load("missions.py", "missions.py"), ...LAB_FILES.map(f => load("../" + f, f))]);
+  pyodide.runPython("import os, sys; sys.dont_write_bytecode = True; os.chdir('/lab'); sys.path.insert(0, '/lab')");
+  lab = pyodide.runPython("import browser_lab, missions; {**vars(browser_lab), 'solve': missions.solve}");
   say("Ready. Send a good file first.");
   buttons.forEach(b => { b.disabled = false; });
   startSql(lab);
+  await startMissions(pyodide);
 }
 
-buttons.forEach(b => b.addEventListener("click", async () => {
-  buttons.forEach(other => { other.disabled = true; });
+async function send(upload) {
+  const busy = [...buttons, $("solve")].filter(button => !button.disabled);
+  busy.forEach(button => { button.disabled = true; });
   try {
-    await run(b.dataset.kind);
+    await run(upload);
   } catch (error) {
     console.error(error);
     say("Something went wrong. Reload the page and try again.");
   }
-  buttons.forEach(other => { other.disabled = false; });
-}));
+  busy.forEach(button => { button.disabled = false; });
+}
+
+buttons.forEach(b => b.addEventListener("click", () => send(() => python("upload", b.dataset.kind))));
 
 start().catch(error => {
   console.error(error);

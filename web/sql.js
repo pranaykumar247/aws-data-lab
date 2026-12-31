@@ -11,13 +11,7 @@ function sqlSay(text, look = "") {
 }
 
 async function loadDatabase() {
-  await new Promise((done, fail) => {
-    const script = document.createElement("script");
-    script.src = "vendor/duckdb.js";
-    script.onload = done;
-    script.onerror = () => fail(new Error("vendor/duckdb.js was not found"));
-    document.head.append(script);
-  });
+  await loadScript("vendor/duckdb.js");
   const code = new Blob([`importScripts("${DUCKDB}duckdb-browser-eh.worker.js")`], { type: "text/javascript" });
   const worker = new Worker(URL.createObjectURL(code));
   const failed = new Promise((_, fail) => {

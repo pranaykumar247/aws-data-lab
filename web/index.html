@@ -6,9 +6,10 @@
 <title>Data Pipeline Lab</title>
 <meta name="description" content="Send a file and watch how AWS services check, clean and deliver it. Runs in your browser.">
 <!-- Raise the v number below when you change these files, so browsers fetch the new ones -->
-<link rel="stylesheet" href="style.css?v=3">
-<script src="sql.js?v=3" defer></script>
-<script src="app.js?v=3" defer></script>
+<link rel="stylesheet" href="style.css?v=4">
+<script src="sql.js?v=4" defer></script>
+<script src="missions.js?v=4" defer></script>
+<script src="app.js?v=4" defer></script>
 </head>
 <body>
 <header>
@@ -50,10 +51,27 @@
     </div>
   </section>
 </main>
-<section class="sql" aria-labelledby="sql-title">
+<section class="part" aria-labelledby="code-title">
+  <h2 id="code-title">Change the code</h2>
+  <p>Solve each mission by changing a Python file. Missions 2 and 3 use the real files behind the pipeline. Your code stays in this browser.</p>
+  <div class="tabs" id="mission-tabs"></div>
+  <div class="two">
+    <div>
+      <p id="file-name" class="file-name"></p>
+      <div id="editor"></div>
+      <div class="actions">
+        <button id="solve" disabled>Deploy and check</button>
+        <button id="reset" class="second" disabled>Start again</button>
+      </div>
+      <p id="code-status" class="result-text" role="status">The editor is loading.</p>
+    </div>
+    <div id="mission-text"></div>
+  </div>
+</section>
+<section class="part" aria-labelledby="sql-title">
   <h2 id="sql-title">Ask a question with SQL</h2>
   <p>Athena runs SQL directly on the files in <code>curated/</code>. The table is called <code>orders</code>, and its columns are order_id, order_date, city, item and amount.</p>
-  <div class="sql-parts">
+  <div class="two">
     <div>
       <label for="query">Your query</label>
       <textarea id="query" rows="6" spellcheck="false" autocapitalize="off">SELECT city, COUNT(*) AS orders
@@ -63,7 +81,7 @@ GROUP BY city</textarea>
         <button id="run-sql" disabled>Run the query</button>
         <button id="check-sql" class="second" disabled>Check mission 4</button>
       </div>
-      <p id="sql-status" role="status">Send a good file first, so there is something to query.</p>
+      <p id="sql-status" class="result-text" role="status">Send a good file first, so there is something to query.</p>
     </div>
     <div>
       <h3>Mission 4: which city sells the most?</h3>
