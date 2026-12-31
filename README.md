@@ -17,7 +17,7 @@ A small AWS data pipeline that runs completely on your laptop, for students who 
 
 To run the full lab without installing anything, open it in GitHub Codespaces. You need a free GitHub account.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/pranaykumar247/aws-data-lab?quickstart=1)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/stackneev/data-pipeline-lab?quickstart=1)
 
 The first start takes a few minutes. The lab then opens in a new tab. If it doesn't, open the **Ports** tab and click the globe next to port 8000. When you finish, stop your codespace at [github.com/codespaces](https://github.com/codespaces), because free hours are limited each month.
 
@@ -44,8 +44,8 @@ Close the terminal and open a new one.
 **2. Get the lab and start it.**
 
 ```
-git clone https://github.com/pranaykumar247/aws-data-lab.git
-cd aws-data-lab
+git clone https://github.com/stackneev/data-pipeline-lab.git
+cd data-pipeline-lab
 uv run lab.py start
 ```
 

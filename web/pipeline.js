@@ -51,7 +51,7 @@ const SERVICES = [
     "You use it in mission 4, to find which city sells the most. It is not a step in the workflow, because a person runs the query when they have a question.",
     "lessons/4-athena.md"],
 ];
-const REPO = "https://github.com/pranaykumar247/aws-data-lab/blob/master/";
+const REPO = "https://github.com/stackneev/data-pipeline-lab/blob/master/";
 const aboutId = service => "about-" + service.replace(" ", "-");
 
 // ---------- the views: #pipeline, #missions and #guide ----------

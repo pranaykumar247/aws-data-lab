@@ -1,5 +1,5 @@
 [project]
-name = "aws-data-lab"
+name = "data-pipeline-lab"
 version = "0.1.0"
 description = "A local AWS data pipeline lab for students"
 readme = "README.md"
