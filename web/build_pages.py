@@ -41,7 +41,7 @@ GUIDES = {
 }
 
 ORGANIZATION = {"@type": "Organization", "@id": "https://stackneev.com/#organization", "name": BRAND, "url": "https://stackneev.com/",
-    "logo": SITE + "/web/icon.svg", "sameAs": ["https://www.instagram.com/stackneev/", "https://github.com/stackneev"]}
+    "logo": SITE + "/favicon-192.png", "sameAs": ["https://www.instagram.com/stackneev/", "https://github.com/stackneev"]}
 PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/"
 SCRIPTS = ["pipeline", "sql", "missions", "broken", "workflows", "glue", "athena", "app"]
 
@@ -67,13 +67,15 @@ def head(address, title, description, facts, kind="website", lab=True, index=Tru
         f'<meta name="robots" content="{"index, follow, max-image-preview:large" if index else "noindex"}">',
         f'<meta name="author" content="{BRAND}">',
         '<meta name="theme-color" content="#1b3bd9">',
-        '<link rel="icon" href="/web/icon.svg" type="image/svg+xml">',
+        '<link rel="icon" href="/favicon.ico" sizes="48x48">',
+        '<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">',
+        '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
     ]
     if index:
         lines += [
             f'<link rel="canonical" href="{page}">',
             f'<meta property="og:type" content="{kind}">',
-            f'<meta property="og:site_name" content="Data Pipeline Lab by {BRAND}">',
+            f'<meta property="og:site_name" content="{BRAND} Lab">',
             f'<meta property="og:title" content="{safe(title.removesuffix(" | " + BRAND))}">',
             f'<meta property="og:description" content="{safe(description)}">',
             f'<meta property="og:url" content="{page}">',
@@ -141,7 +143,7 @@ def main():
             "learningResourceType": "Interactive lab", "educationalLevel": "Beginner", "inLanguage": "en", "isAccessibleForFree": True,
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@id": ORGANIZATION["@id"]}}]
         if name == "pipeline":
-            facts.append({"@type": "WebSite", "name": f"Data Pipeline Lab by {BRAND}", "alternateName": "Data Pipeline Lab", "url": SITE + "/", "publisher": {"@id": ORGANIZATION["@id"]}})
+            facts.append({"@type": "WebSite", "name": f"{BRAND} Lab", "alternateName": [f"Data Pipeline Lab by {BRAND}", "Data Pipeline Lab", "pipeline.stackneev.com"], "url": SITE + "/", "publisher": {"@id": ORGANIZATION["@id"]}})
         else:
             facts.append(path_to(address, (short, address)))
         others = "".join(view(other) for other in VIEWS if other != name)
